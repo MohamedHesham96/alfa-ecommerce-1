@@ -14,6 +14,8 @@ export default function AdminModal({
   closeLabel,
   bodyClassName = "",
   className = "",
+  bodyRef,
+  onBodyScroll,
 }) {
   const { t } = useLanguage();
   const resolvedCloseLabel = closeLabel ?? t("close");
@@ -54,7 +56,13 @@ export default function AdminModal({
             </button>
           ) : null}
         </div>
-        <div className={`admin-modal-body ${bodyClassName}`}>{children}</div>
+        <div
+          ref={bodyRef}
+          onScroll={onBodyScroll}
+          className={`admin-modal-body ${bodyClassName}`}
+        >
+          {children}
+        </div>
         {footer ? <div className="admin-modal-footer">{footer}</div> : null}
       </div>
     </div>

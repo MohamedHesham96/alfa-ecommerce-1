@@ -42,8 +42,7 @@
     "/user/returnorderdetails/[id]",
     "/user/returnorders",
     "/user/search/[searchInput]",
-    "/user/wishlist",
-    "/welcome"
+    "/user/wishlist"
   ],
   "api": {
     "forgotPassword": {

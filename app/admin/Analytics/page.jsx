@@ -418,7 +418,10 @@ export default function WebsiteAnalyticsPage() {
             />
             <WishlistCard
               wishlist={summary.wishlist}
+              period={summary.period}
+              year={summary.selectedYear}
               t={t}
+              locale={locale}
               formatNumber={formatNumber}
             />
           </div>

@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 
 jest.mock("../context/LanguageContext", () => {
   const en = require("../public/locales/en.json");
@@ -83,6 +89,29 @@ function mockRequests(payload) {
   });
 }
 
+function wishlistProduct(index, overrides = {}) {
+  return {
+    itemId: index,
+    nameEn: `Wishlist Product ${index}`,
+    nameAr: `منتج مفضلة ${index}`,
+    seoCode: `wishlist-product-${index}`,
+    imageUrl: `/items/wishlist-${index}.png`,
+    additions: 20 - index,
+    uniqueVisitors: 20 - index,
+    ...overrides,
+  };
+}
+
+function wishlistPage({ page = 0, products = [], totalProducts = 0, hasMore = false }) {
+  return {
+    products,
+    page,
+    size: 10,
+    totalProducts,
+    hasMore,
+  };
+}
+
 describe("website analytics admin page", () => {
   beforeEach(() => {
     jest.clearAllMocks();
@@ -112,6 +141,9 @@ describe("website analytics admin page", () => {
     expect(
       screen.getByRole("heading", { name: /Wishlist Activity/ }),
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Most-added products" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Today's Visitors")).toBeInTheDocument();
     expect(screen.getByText("This Week's Visitors")).toBeInTheDocument();
     expect(screen.getByText("This Month's Visitors")).toBeInTheDocument();
@@ -124,6 +156,133 @@ describe("website analytics admin page", () => {
         ),
       ).toBe(true),
     );
+  });
+
+  it("opens a ranked list of the most-added wishlist products", async () => {
+    const pageData = wishlistPage({
+      products: [
+        wishlistProduct(1, {
+          nameEn: "Top Product",
+          additions: 7,
+          uniqueVisitors: 4,
+        }),
+        wishlistProduct(2, {
+          nameEn: "Second Product",
+          additions: 2,
+          uniqueVisitors: 2,
+        }),
+      ],
+      totalProducts: 2,
+    });
+    getRequest.mockImplementation((endpoint) => {
+      if (endpoint.startsWith("/api/admin/analytics/active-users")) {
+        return Promise.resolve({ data: { activeUsers: 3 } });
+      }
+      if (endpoint.startsWith("/api/admin/analytics/wishlist-products")) {
+        return Promise.resolve({ data: pageData });
+      }
+      return Promise.resolve({
+        data: summary({ wishlist: { uniqueVisitors: 4, additions: 9 } }),
+      });
+    });
+    render(<WebsiteAnalyticsPage />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Most-added products" }),
+    );
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Most-added to Wishlist",
+    });
+    const rows = await within(dialog).findAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent("Top Product");
+    expect(rows[0]).toHaveTextContent(/7\s*additions/);
+    expect(rows[0]).toHaveTextContent("4 unique viewers");
+    expect(rows[1]).toHaveTextContent("Second Product");
+    expect(rows[1]).toHaveTextContent(/2\s*additions/);
+    expect(within(dialog).getByText("2 of 2 products")).toBeInTheDocument();
+    expect(
+      getRequest.mock.calls.some(([endpoint]) =>
+        endpoint.includes("/api/admin/analytics/wishlist-products?period=TODAY&page=0&size=10"),
+      ),
+    ).toBe(true);
+  });
+
+  it("loads wishlist products ten at a time while paging", async () => {
+    const firstPage = Array.from({ length: 10 }, (_, index) =>
+      wishlistProduct(index + 1),
+    );
+    const secondPage = Array.from({ length: 2 }, (_, index) =>
+      wishlistProduct(index + 11),
+    );
+    getRequest.mockImplementation((endpoint) => {
+      if (endpoint.startsWith("/api/admin/analytics/active-users")) {
+        return Promise.resolve({ data: { activeUsers: 3 } });
+      }
+      if (endpoint.startsWith("/api/admin/analytics/wishlist-products")) {
+        const search = new URL(endpoint, "http://localhost").searchParams;
+        const page = Number(search.get("page"));
+        if (page === 1) {
+          return Promise.resolve({
+            data: wishlistPage({
+              page: 1,
+              products: secondPage,
+              totalProducts: 12,
+              hasMore: false,
+            }),
+          });
+        }
+        return Promise.resolve({
+          data: wishlistPage({
+            page: 0,
+            products: firstPage,
+            totalProducts: 12,
+            hasMore: true,
+          }),
+        });
+      }
+      return Promise.resolve({ data: summary() });
+    });
+    render(<WebsiteAnalyticsPage />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Most-added products" }),
+    );
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Most-added to Wishlist",
+    });
+    expect(await within(dialog).findAllByRole("listitem")).toHaveLength(10);
+    expect(within(dialog).getByText("10 of 12 products")).toBeInTheDocument();
+    expect(
+      within(dialog).getByRole("button", { name: "Load more" }),
+    ).toBeInTheDocument();
+
+    const body = dialog.querySelector(".admin-modal-body");
+    Object.defineProperty(body, "scrollHeight", {
+      configurable: true,
+      value: 900,
+    });
+    Object.defineProperty(body, "clientHeight", {
+      configurable: true,
+      value: 500,
+    });
+    Object.defineProperty(body, "scrollTop", {
+      configurable: true,
+      value: 360,
+    });
+    fireEvent.scroll(body);
+
+    await waitFor(() =>
+      expect(within(dialog).getAllByRole("listitem")).toHaveLength(12),
+    );
+    expect(within(dialog).getByText("12 of 12 products")).toBeInTheDocument();
+    expect(
+      getRequest.mock.calls.some(([endpoint]) =>
+        endpoint.includes("/api/admin/analytics/wishlist-products?period=TODAY&page=1&size=10"),
+      ),
+    ).toBe(true);
   });
 
   it("offers a year period and loads a previous year from the picker", async () => {

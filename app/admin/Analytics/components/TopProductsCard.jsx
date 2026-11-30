@@ -1,44 +1,9 @@
-"use client";
-
-import { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
-import { MdImageNotSupported } from "react-icons/md";
 
 import { productPath } from "../../../../lib/seo";
-import { getThumbnailUrl } from "../../../../utils/functions";
+import AnalyticsProductThumb from "./AnalyticsProductThumb";
 import InfoTip from "./InfoTip";
 import SectionEmpty from "./SectionEmpty";
-
-function ProductThumb({ imageUrl, name }) {
-  const [failed, setFailed] = useState(false);
-  const src =
-    imageUrl && !failed
-      ? `${process.env.NEXT_PUBLIC_API_IMAGE_BASE_URL}${getThumbnailUrl(imageUrl)}`
-      : null;
-
-  if (!src) {
-    return (
-      <span className="analytics-product-thumb analytics-product-thumb--empty" aria-hidden="true">
-        <MdImageNotSupported />
-      </span>
-    );
-  }
-
-  return (
-    <span className="analytics-product-thumb">
-      <Image
-        src={src}
-        alt={name || ""}
-        width={48}
-        height={48}
-        sizes="48px"
-        className="h-full w-full object-contain"
-        onError={() => setFailed(true)}
-      />
-    </span>
-  );
-}
 
 export default function TopProductsCard({
   products = [],
@@ -74,7 +39,10 @@ export default function TopProductsCard({
                   <span className="analytics-product-rank" aria-hidden="true">
                     {formatNumber(index + 1)}
                   </span>
-                  <ProductThumb imageUrl={product.imageUrl} name={name} />
+                  <AnalyticsProductThumb
+                    imageUrl={product.imageUrl}
+                    name={name}
+                  />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-[var(--admin-ink)]">
                       {name}

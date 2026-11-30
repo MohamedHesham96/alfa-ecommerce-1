@@ -17,7 +17,6 @@ import PageScrollLock from './components/PageScrollLock.jsx'
 import AnalyticsProvider from './components/AnalyticsProvider.jsx'
 import { PwaProvider } from './components/pwa/PwaProvider.jsx'
 import { isPwaEnabled } from '../lib/pwa/constants'
-import { SPLASH_BOOT_SCRIPT } from '../lib/splash'
 
 import {
   SITE_URL,
@@ -209,8 +208,6 @@ export default async function RootLayout({ children }) {
   return (
     <html lang="ar" dir="rtl" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
-        {/* Decide whether the homepage intro is visible before first paint. */}
-        <script dangerouslySetInnerHTML={{ __html: SPLASH_BOOT_SCRIPT }} />
         {API_ORIGIN ? (
           <>
             <link rel="preconnect" href={API_ORIGIN} crossOrigin="anonymous" />
