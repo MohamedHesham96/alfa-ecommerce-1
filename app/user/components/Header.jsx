@@ -117,19 +117,25 @@ export default function Header() {
       }
       if (userId) {
         const res = await getRequest(`/api/shopCarts`);
-        const resData = res.data;
-        setNetTotal(resData.netTotal);
+        const resData = res.data ?? {};
+        const itemLines = Array.isArray(resData.itemLines)
+          ? resData.itemLines
+          : [];
+        const hasLines = itemLines.length > 0;
+        // Never display a shipping fee or total for an empty cart, even if
+        // an older API response still contains one.
+        setNetTotal(hasLines ? Number(resData.netTotal) || 0 : 0);
         // The badge shows total pieces, while the label under the total keeps
         // showing the number of distinct cart lines.
         setItemNum(
-          resData.itemLines.reduce(
+          itemLines.reduce(
             (total, line) => total + (Number(line.quantity) || 0),
             0,
           ),
         );
-        setItemLineCount(resData.itemLines.length);
-        setCartItems(resData.itemLines);
-        setShippingCost(resData.shippingCost)
+        setItemLineCount(itemLines.length);
+        setCartItems(itemLines);
+        setShippingCost(hasLines ? Number(resData.shippingCost) || 0 : 0);
       } else {
         const cart = JSON.parse(localStorage.getItem("cart") || "[]");
         setItemNum(
@@ -285,7 +291,8 @@ export default function Header() {
     };
   }, [roleReady, hasSession, isAdmin, userId, multipleAddressesEnabled]);
 
-  const formattedNetTotal = `${netTotal.toLocaleString("en-US")} ${t("currency")}`;
+  const cartNetTotal = itemLineCount > 0 ? netTotal : 0;
+  const formattedNetTotal = `${cartNetTotal.toLocaleString("en-US")} ${t("currency")}`;
   const cartCountLabel = `${itemLineCount.toLocaleString("en-US")} ${
     itemLineCount === 1 ? t("cart_item_singular") : t("cart_item_plural")
   }`;
