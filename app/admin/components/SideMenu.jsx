@@ -395,7 +395,14 @@ export default function SideMenu({
           </button>
         </div>
 
-        <nav className="admin-nav" aria-label={t("platform_mang")}>
+        {/* Chrome turns a dragged link dropped near the window edge into its
+            native "Create split view" preview. Admin destinations always stay
+            in the same tab, so stop menu items from starting a drag. */}
+        <nav
+          className="admin-nav"
+          aria-label={t("platform_mang")}
+          onDragStart={(event) => event.preventDefault()}
+        >
           {sections.map((section) => (
             <React.Fragment key={section.id}>
               <p className="admin-nav-section">{t(section.labelKey)}</p>
@@ -405,6 +412,7 @@ export default function SideMenu({
                   <Link
                     key={item.href}
                     href={item.href}
+                    draggable={false}
                     onClick={() => handleNavigate(item.displayName)}
                     title={t(item.labelKey)}
                     aria-current={active ? "page" : undefined}

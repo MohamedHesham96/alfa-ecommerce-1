@@ -210,6 +210,12 @@ html .admin-shell .font-black {
   background: rgba(255, 255, 255, 0.18);
 }
 
+/* Links in the admin menu navigate in place; never let a stray drag hand them
+   to Chrome's split-view drop target. */
+.admin-sidebar a {
+  -webkit-user-drag: none;
+}
+
 .admin-sidebar-brand {
   display: flex;
   align-items: center;
