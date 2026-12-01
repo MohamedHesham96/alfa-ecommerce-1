@@ -12,6 +12,7 @@ import { AppConfigProvider } from "../context/AppConfigContext";
 import { getPublicConfig } from "../lib/api";
 import AppToastContainer from './components/AppToastContainer.jsx'
 import RTLController from './components/RTLController.jsx'
+import ChunkLoadRecovery from './components/ChunkLoadRecovery.jsx'
 import GlobalErrorOverlay from './components/GlobalErrorOverlay.jsx'
 import PageScrollLock from './components/PageScrollLock.jsx'
 import AnalyticsProvider from './components/AnalyticsProvider.jsx'
@@ -263,6 +264,7 @@ export default async function RootLayout({ children }) {
           <LanguageProvider>
             <AppToastContainer />
             <PwaProvider>
+              <ChunkLoadRecovery />
               <GlobalErrorOverlay />
               <RTLController>
                 <IdProvider>

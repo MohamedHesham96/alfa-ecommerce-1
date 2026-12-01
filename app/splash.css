@@ -579,11 +579,13 @@
   display: flex;
 }
 
-.forbidden-inner {
+.forbidden-inner,
+.error-inner {
   max-width: 40rem;
 }
 
-.forbidden-code {
+.forbidden-code,
+.error-code {
   position: absolute;
   inset: 0;
   display: flex;
@@ -600,13 +602,15 @@
   user-select: none;
 }
 
-.forbidden-title {
+.forbidden-title,
+.error-title {
   max-width: 38rem;
   font-size: clamp(1.65rem, 5.2vw, 2.55rem);
   line-height: 1.45;
 }
 
-.forbidden-lock-badge {
+.forbidden-lock-badge,
+.error-badge {
   position: absolute;
   inset-inline-end: 0.4rem;
   bottom: 0.55rem;
@@ -624,7 +628,8 @@
   animation: splash-float 6s ease-in-out infinite;
 }
 
-.forbidden-assurance {
+.forbidden-assurance,
+.error-assurance {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -643,19 +648,93 @@
   backdrop-filter: blur(8px);
 }
 
-.forbidden-assurance svg {
+.forbidden-assurance svg,
+.error-assurance svg {
   flex: none;
   color: #8fe3bd;
 }
 
+.error-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 1.6rem;
+}
+
+.error-actions .splash-skip {
+  margin: 0;
+}
+
+.error-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 18rem;
+  min-height: 2.8rem;
+  padding: 0.65rem 1.25rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 9999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  line-height: 1.2;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.error-back:hover {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.07);
+  transform: translateY(-1px);
+}
+
+.error-back:active {
+  transform: translateY(0);
+}
+
+.error-back:focus-visible {
+  outline: 2px solid #ff9aa5;
+  outline-offset: 4px;
+}
+
+.error-reference {
+  margin: 1.1rem 0 0;
+  color: rgba(255, 255, 255, 0.36);
+  font-size: 0.68rem;
+  letter-spacing: 0.02em;
+}
+
+.error-reference code {
+  color: rgba(255, 255, 255, 0.52);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@media (min-width: 640px) {
+  .error-actions {
+    flex-direction: row;
+    justify-content: center;
+  }
+}
+
 @media (max-height: 560px) {
-  .forbidden-assurance {
+  .forbidden-assurance,
+  .error-assurance {
     display: none;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .forbidden-lock-badge {
+  .forbidden-lock-badge,
+  .error-badge {
     animation: none !important;
   }
 }
