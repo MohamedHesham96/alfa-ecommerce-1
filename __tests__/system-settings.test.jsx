@@ -314,16 +314,16 @@ describe("system settings admin screen", () => {
     const user = userEvent.setup();
     const group = {
       category: "payments",
-      groupKey: "payments.instapayBankAccount",
-      groupDisplayName: "InstaPay (bank account)",
-      groupDisplayNameAr: "إنستاباي (حساب بنكي)",
+      groupKey: "payments.bankTransfer",
+      groupDisplayName: "Bank transfer",
+      groupDisplayNameAr: "تحويل بنكي",
     };
     const enabled = setting(
       {
         ...group,
-        key: "payments.instapayBankAccount.enabled",
-        displayName: "InstaPay (bank account) payment",
-        displayNameAr: "الدفع عبر إنستاباي (حساب بنكي)",
+        key: "payments.bankTransfer.enabled",
+        displayName: "Bank transfer payment",
+        displayNameAr: "الدفع عبر تحويل بنكي",
         description: "Enables the payment method.",
         descriptionAr: "يفعّل طريقة الدفع.",
       },
@@ -332,7 +332,7 @@ describe("system settings admin screen", () => {
     const accountName = setting(
       {
         ...group,
-        key: "payments.instapayBankAccount.accountName",
+        key: "payments.bankTransfer.accountName",
         type: "STRING",
         displayName: "Account name",
         displayNameAr: "اسم الحساب",
@@ -390,12 +390,12 @@ describe("system settings admin screen", () => {
     });
 
     render(<SystemSettingsPage />);
-    await screen.findByText("إنستاباي (حساب بنكي)");
+    await screen.findByText("تحويل بنكي");
 
-    const card = screen.getByText("إنستاباي (حساب بنكي)").closest("article");
+    const card = screen.getByText("تحويل بنكي").closest("article");
     expect(within(card).getByText("اسم الحساب")).toBeInTheDocument();
     expect(
-      within(card).getByText("الدفع عبر إنستاباي (حساب بنكي)"),
+      within(card).getByText("الدفع عبر تحويل بنكي"),
     ).toBeInTheDocument();
 
     const input = within(card).getByDisplayValue("كيرلس ابراهيم عثم ملك");
@@ -406,7 +406,7 @@ describe("system settings admin screen", () => {
     await waitFor(() => {
       expect(bulkUpdateSystemConfiguration).toHaveBeenCalledWith([
         {
-          key: "payments.instapayBankAccount.accountName",
+          key: "payments.bankTransfer.accountName",
           value: "Alfa Group",
           version: 0,
         },

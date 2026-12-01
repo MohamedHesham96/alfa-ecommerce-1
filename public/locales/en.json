@@ -258,7 +258,7 @@
   "You_might_like": "You may also like",
   "Currently_unavailable": "Currently unavailable",
   "INSTAPAY": "InstaPay",
-  "INSTAPAY_BANK_ACCOUNT": "InstaPay (Bank Account)",
+  "BANK_TRANSFER": "Bank Transfer",
   "Visa": "Visa",
   "CASH_ON_DELIVERY": "Cash on Delivery",
   "payment_method": "Payment Method",

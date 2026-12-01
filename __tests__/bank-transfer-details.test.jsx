@@ -6,10 +6,10 @@ import { LanguageProvider } from "../context/LanguageContext";
 import { resetAppConfigForTests } from "../lib/appConfigStore";
 
 const bankConfig = {
-  "payments.instapayBankAccount.accountName": "كيرلس ابراهيم عثم ملك",
-  "payments.instapayBankAccount.bankName": "البنك الاهلي المصري",
-  "payments.instapayBankAccount.accountNumber": "00645000894991101010",
-  "payments.instapayBankAccount.iban": "EG840003006450008949911010100",
+  "payments.bankTransfer.accountName": "كيرلس ابراهيم عثم ملك",
+  "payments.bankTransfer.bankName": "البنك الاهلي المصري",
+  "payments.bankTransfer.accountNumber": "00645000894991101010",
+  "payments.bankTransfer.iban": "EG840003006450008949911010100",
 };
 
 function renderDetails(paymentMethod) {
@@ -28,8 +28,8 @@ describe("bank transfer details", () => {
     localStorage.clear();
   });
 
-  it("shows the configured bank details for an InstaPay bank-account order", () => {
-    renderDetails("INSTAPAY_BANK_ACCOUNT");
+  it("shows the configured bank details for a bank-transfer order", () => {
+    renderDetails("BANK_TRANSFER");
 
     expect(screen.getByText("بيانات التحويل البنكي")).toBeInTheDocument();
     expect(screen.getByText("كيرلس ابراهيم عثم ملك")).toBeInTheDocument();

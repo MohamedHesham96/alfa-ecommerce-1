@@ -57,8 +57,8 @@ export default function Cart({ setShowSignIn }) {
   const navigate = useRouter();
   const [paymentMethod, setPaymentMethod] = useState();
   const instapayEnabled = useAppConfig("payments.instapay.enabled", true);
-  const instapayBankAccountEnabled = useAppConfig(
-    "payments.instapayBankAccount.enabled",
+  const bankTransferEnabled = useAppConfig(
+    "payments.bankTransfer.enabled",
     false,
   );
   const cashOnDeliveryEnabled = useAppConfig(
@@ -85,11 +85,11 @@ export default function Cart({ setShowSignIn }) {
     ...(instapayEnabled
       ? [{ value: "INSTAPAY", label: t("INSTAPAY") }]
       : []),
-    ...(instapayBankAccountEnabled
+    ...(bankTransferEnabled
       ? [
           {
-            value: "INSTAPAY_BANK_ACCOUNT",
-            label: t("INSTAPAY_BANK_ACCOUNT"),
+            value: "BANK_TRANSFER",
+            label: t("BANK_TRANSFER"),
           },
         ]
       : []),

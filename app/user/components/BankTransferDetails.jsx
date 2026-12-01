@@ -3,7 +3,7 @@
 import { useAppConfig } from "../../../context/AppConfigContext";
 import { useLanguage } from "../../../context/LanguageContext";
 
-const BANK_ACCOUNT_PREFIX = "payments.instapayBankAccount";
+const BANK_ACCOUNT_PREFIX = "payments.bankTransfer";
 
 export default function BankTransferDetails({ paymentMethod, className = "" }) {
   const { t } = useLanguage();
@@ -19,7 +19,7 @@ export default function BankTransferDetails({ paymentMethod, className = "" }) {
   );
   const iban = useAppConfig(`${BANK_ACCOUNT_PREFIX}.iban`, "");
 
-  if (method !== "INSTAPAY_BANK_ACCOUNT") return null;
+  if (method !== "BANK_TRANSFER") return null;
 
   const details = [
     { label: t("bank_account_name"), value: accountName },

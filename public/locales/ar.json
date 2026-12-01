@@ -259,7 +259,7 @@
   "You_might_like": "قد يعجبك أيضاً",
   "Currently_unavailable": "غير متوفر حاليا",
   "INSTAPAY": "إنستاباي",
-  "INSTAPAY_BANK_ACCOUNT": "إنستاباي (حساب بنكي)",
+  "BANK_TRANSFER": "تحويل بنكي",
   "Visa": "فيزا",
   "CASH_ON_DELIVERY": "الدفع عند الاستلام",
   "payment_method": "طريقة الدفع",
