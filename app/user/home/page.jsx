@@ -155,8 +155,12 @@ function HomeHero({
                 text-[#EAEBB8] bg-gradient-to-b from-[#2F4D4C] via-[#263F40] to-[#0F1B1B]
                 flex flex-col justify-between items-center relative overflow-hidden"
                 >
-                  <Link href={adHref} prefetch={false}>
-                    <div className="w-full min-h-[110px] text-center p-5">
+                  <Link
+                    href={adHref}
+                    prefetch={false}
+                    className="flex h-full w-[230px] flex-col items-center"
+                  >
+                    <div className="w-full shrink-0 min-h-[110px] text-center p-5">
                       <span className="text-sm">{t("Special_Offer")} </span>
                       {ad1Product && (
                         <div className="flex flex-col items-center gap-2 my-3 px-4 text-center">
@@ -175,7 +179,11 @@ function HomeHero({
                         </div>
                       )}
                     </div>
-                    <div className="w-[230px] h-[270px] group-hover:scale-105 duration-500 transition-all relative">
+                    {/* The card keeps its fixed 350px height. This box takes
+                        whatever space is left below the text, and
+                        object-contain shows the whole ad image instead of
+                        cropping it. */}
+                    <div className="w-[230px] min-h-0 flex-1 relative">
                       {hasAd ? (
                         <Image
                           src={formatAdImageUrl(ads.ad1.imageUrl)}
@@ -183,7 +191,7 @@ function HomeHero({
                           fill
                           sizes="230px"
                           quality={75}
-                          className="object-cover"
+                          className="object-contain"
                         />
                       ) : null}
                     </div>
@@ -282,6 +290,7 @@ export default function Homepage({
   const slidersRef = useRef(initialSliderImages);
   const categoriesRef = useRef(initialCategories);
   const sliderRefreshInFlightRef = useRef(false);
+  const offersRefreshInFlightRef = useRef(false);
   const [productType, setProductType] = useState("mustWatchedItems");
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const isLoggedInRef = useRef(false);
@@ -308,6 +317,79 @@ export default function Homepage({
     }
   }, []);
 
+  // Offers own the hero ad image and the promo banners. They are edited from
+  // the admin panel too, so they must not stay on the 5-minute ISR snapshot or
+  // the service-worker cache. Refresh after hydration and when the visitor
+  // returns to the tab; return the latest list so callers can use it.
+  const refreshOffers = useCallback(async (shouldApply = () => true) => {
+    if (offersRefreshInFlightRef.current) {
+      return { list: offersRef.current, changed: false };
+    }
+    offersRefreshInFlightRef.current = true;
+    try {
+      const offersRes = await getRequest("/api/public/offers");
+      const offersList = Array.isArray(offersRes?.data) ? offersRes.data : null;
+      if (!shouldApply() || offersList === null) {
+        return { list: offersRef.current, changed: false };
+      }
+      const changed =
+        JSON.stringify(offersList) !== JSON.stringify(offersRef.current);
+      if (changed) {
+        offersRef.current = offersList;
+        setOffers(offersList);
+        setAds({ ...EMPTY_ADS, ...buildAdsMap(offersList) });
+      }
+      return { list: offersList, changed };
+    } catch (error) {
+      // Keep the current ads on transient failures.
+      return { list: offersRef.current, changed: false };
+    } finally {
+      offersRefreshInFlightRef.current = false;
+    }
+  }, []);
+
+  // Ad text and prices come from the linked product, not from the offer
+  // record. Reload them whenever the offer list changes so a new image is
+  // never shown beside the previous product's name or price.
+  const loadAdProducts = useCallback(
+    async (offersList, shouldApply = () => true) => {
+      const itemIdFor = (number) =>
+        offersList.find((ad) => ad.number === number)?.itemId || null;
+
+      const fetchProduct = async (number) => {
+        const itemId = itemIdFor(number);
+        if (!itemId) return null;
+        try {
+          const res = await getProductDetails(itemId);
+          return res?.data || null;
+        } catch (error) {
+          console.error(`Failed to fetch ad${number} product:`, error);
+          return null;
+        }
+      };
+
+      const [ad1, ad3, ad4, ad5] = await Promise.all([
+        fetchProduct(1),
+        fetchProduct(3),
+        fetchProduct(4),
+        fetchProduct(5),
+      ]);
+
+      if (!shouldApply()) return;
+
+      setAd1Product(ad1 || { nameEn: "", nameAr: "", brand: "" });
+      [ad3, ad4, ad5].forEach((adProduct, index) => {
+        [setAd3Product, setAd4Product, setAd5Product][index]({
+          name: adProduct?.nameEn || "",
+          brand: adProduct?.brand || "",
+          seoCode: adProduct?.seoCode || null,
+          itemId: adProduct?.itemId || null,
+        });
+      });
+    },
+    [],
+  );
+
   const fetchHomepageData = useCallback(async () => {
     const requestId = ++requestIdRef.current;
     const isStale = () => requestId !== requestIdRef.current;
@@ -329,71 +411,27 @@ export default function Homepage({
       setHeroLoading(true);
       setContentLoading(true);
 
-      // app/page.js provides the server-rendered slider for LCP, but the
-      // route shell is cached for a few minutes. Refresh it right after
-      // hydration so admin adds/deletes/edits appear immediately.
+      // app/page.js provides the server-rendered slider and offers for the
+      // first paint, but the route shell is cached for a few minutes.
+      // Refresh both right after hydration so admin adds/deletes/edits appear
+      // immediately instead of waiting for the next ISR revalidation.
       refreshSliderImages(() => !isStale());
+      const { list: offersList } = await refreshOffers(() => !isStale());
+      if (isStale()) return;
 
-      let offersList = offersRef.current;
-      if (!offersList.length) {
-        const adsRes = await safeRequest(
-          "offers",
-          () => getRequest("/api/public/offers"),
-          EMPTY_LIST,
-        );
-        if (isStale()) return;
-        offersList = adsRes?.data || [];
-        offersRef.current = offersList;
-        setOffers(offersList);
-        setAds((prev) => ({ ...prev, ...buildAdsMap(offersList) }));
-      }
-
-      const fetchAdProduct = async (number) => {
-        const itemId = offersList.find((ad) => ad.number === number)?.itemId;
-
-        if (!itemId) return null;
-
-        const res = await safeRequest(
-          `ad${number} product`,
-          () => getProductDetails(itemId),
-          null,
-        );
-
-        return res?.data || null;
-      };
-
-      // Hero data: offer images (server-provided), live ad prices, and the
+      // Hero data: offer images (now refreshed), live ad prices, and the
       // best-pick prices. Keeping prices client-side avoids stale pricing.
       const heroPromise = (async () => {
-        const [ad1, ad3, ad4, ad5, last30] = await Promise.all([
-          fetchAdProduct(1),
-          fetchAdProduct(3),
-          fetchAdProduct(4),
-          fetchAdProduct(5),
+        const [last30] = await Promise.all([
           safeRequest(
             "topRatedLast30Days",
             () => getRequest("/api/public/items/topRated/last30Days"),
             EMPTY_CONTENT,
           ),
+          loadAdProducts(offersList, () => !isStale()),
         ]);
 
         if (isStale()) return;
-
-        if (ad1) setAd1Product(ad1);
-
-        [ad3, ad4, ad5].forEach((adProduct, index) => {
-          if (!adProduct) return;
-
-          const setter = [setAd3Product, setAd4Product, setAd5Product][index];
-
-          setter((prev) => ({
-            ...prev,
-            brand: adProduct.brand || null,
-            name: adProduct.nameEn || null,
-            seoCode: adProduct.seoCode || null,
-            itemId: adProduct.itemId || null,
-          }));
-        });
 
         setTopLast30DayItems(last30?.data?.content || []);
       })();
@@ -469,7 +507,7 @@ export default function Homepage({
         setContentLoading(false);
       }
     }
-  }, [refreshSliderImages]);
+  }, [refreshSliderImages, refreshOffers, loadAdProducts]);
 
   // ==============================
   // Event handlers
@@ -509,13 +547,17 @@ export default function Homepage({
     };
   }, [fetchHomepageData]);
 
-  // The admin edits sliders in another tab. When the visitor comes back to
-  // the storefront, pick up the new list instead of showing the old hero.
+  // The admin edits sliders and ads in another tab. When the visitor comes
+  // back to the storefront, pick up the new content instead of showing the
+  // old hero.
   useEffect(() => {
-    const refreshWhenVisible = () => {
-      if (document.visibilityState === "visible") {
-        refreshSliderImages();
-      }
+    const refreshWhenVisible = async () => {
+      if (document.visibilityState !== "visible") return;
+
+      refreshSliderImages();
+      const { list, changed } = await refreshOffers();
+
+      if (changed) loadAdProducts(list);
     };
 
     window.addEventListener("focus", refreshWhenVisible);
@@ -525,7 +567,7 @@ export default function Homepage({
       window.removeEventListener("focus", refreshWhenVisible);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
-  }, [refreshSliderImages]);
+  }, [refreshSliderImages, refreshOffers, loadAdProducts]);
 
   // Return / JSX
   // ==============================
