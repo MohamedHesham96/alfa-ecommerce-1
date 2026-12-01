@@ -10,7 +10,7 @@ import { NamePageInAdminProvider } from "../context/namePageInAdmin";
 import { CartDrawerOpenProvider } from "../context/CartDrawerOpenContext";
 import { AppConfigProvider } from "../context/AppConfigContext";
 import { getPublicConfig } from "../lib/api";
-import { ToastContainer } from "react-toastify";
+import AppToastContainer from './components/AppToastContainer.jsx'
 import RTLController from './components/RTLController.jsx'
 import GlobalErrorOverlay from './components/GlobalErrorOverlay.jsx'
 import PageScrollLock from './components/PageScrollLock.jsx'
@@ -253,9 +253,6 @@ export default async function RootLayout({ children }) {
           }}
         />
 
-        <ToastContainer
-          position={"bottom-center"} />
-
         <PageScrollLock />
         <AnalyticsProvider />
 
@@ -264,6 +261,7 @@ export default async function RootLayout({ children }) {
           initialVersion={initialConfigVersion}
         >
           <LanguageProvider>
+            <AppToastContainer />
             <PwaProvider>
               <GlobalErrorOverlay />
               <RTLController>

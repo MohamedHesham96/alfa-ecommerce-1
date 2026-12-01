@@ -127,6 +127,14 @@ html[dir="rtl"] body {
   font-family: var(--font-plex), sans-serif;
 }
 
+/* Toasts: compact height and a language-aware bottom corner. The injected
+   react-toastify stylesheet lands at the top of <head>, so these later
+   overrides win without !important. */
+.Toastify__toast-container {
+  --toastify-toast-padding: 10px 14px;
+  --toastify-toast-min-height: 44px;
+}
+
 html[dir="ltr"] .font-semibold {
   font-family: var(--font-urbanist-semibold), sans-serif;
 }

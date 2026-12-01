@@ -1,10 +1,17 @@
 "use client";
 
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { MdLanguage, MdMenu } from "react-icons/md";
+import { FaHourglassStart } from "react-icons/fa";
+import { MdLanguage, MdMenu, MdStorefront } from "react-icons/md";
 
+import { useIdContext } from "../../../context/idContext.jsx";
 import { useLanguage } from "../../../context/LanguageContext.js";
-import { postRequest } from "../../../utils/requestsUtils.js";
+import {
+  getRequest,
+  postRequest,
+} from "../../../utils/requestsUtils.js";
 import { useNamePageInAdminContext } from "../../../context/namePageInAdmin.jsx";
 import ThemeSwitcher from "./ThemeSwitcher";
 
@@ -58,8 +65,12 @@ function initialsOf(name) {
 export default function Header({ page_title, onMenuClick }) {
   const { locale, setLocale } = useLanguage();
   const { selectedNamePage, setSelectedNamePage } = useNamePageInAdminContext();
+  const { setSelectedState } = useIdContext();
   const { t } = useLanguage();
+  const navigate = useRouter();
+  const pathname = usePathname();
   const [user, setUser] = useState({ name: "", role: "" });
+  const [pendingOrders, setPendingOrders] = useState(0);
 
   useEffect(() => {
     const mapped = PAGE_STATE_MAP[selectedNamePage];
@@ -81,6 +92,38 @@ export default function Header({ page_title, onMenuClick }) {
       role: localStorage.getItem("role") || "",
     });
   }, []);
+
+  // Keep the pending-orders badge current while the admin moves between
+  // pages, returns to the tab, or leaves it open for a while.
+  useEffect(() => {
+    let active = true;
+
+    const loadPendingOrders = async () => {
+      try {
+        const response = await getRequest("/api/admin/orders/states", {
+          suppressErrorToast: true,
+        });
+        if (!active) return;
+        const pending = response?.data?.find(
+          (row) => row.state === "PENDING",
+        );
+        setPendingOrders(Number(pending?.count) || 0);
+      } catch {
+        // The badge is supplementary; keep the last known count on failure.
+      }
+    };
+
+    loadPendingOrders();
+    const interval = window.setInterval(loadPendingOrders, 60000);
+    const onFocus = () => loadPendingOrders();
+    window.addEventListener("focus", onFocus);
+
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [pathname]);
 
   const changeLanguage = async (newLang) => {
     const validLangs = ["ar", "en"];
@@ -104,6 +147,17 @@ export default function Header({ page_title, onMenuClick }) {
     ? t(user.role === "ADMIN" ? "super_admin" : "user_label")
     : t("admin");
 
+  const openPendingOrders = () => {
+    setSelectedState("PENDING");
+    navigate.push("/admin/orders");
+    setSelectedNamePage("Orders Management");
+  };
+
+  const pendingOrdersLabel =
+    pendingOrders > 0
+      ? `${t("pending_orders")}: ${pendingOrders}`
+      : t("pending_orders");
+
   return (
     <header className="admin-topbar">
       <div className="admin-topbar-heading">
@@ -124,6 +178,35 @@ export default function Header({ page_title, onMenuClick }) {
       </div>
 
       <div className="admin-topbar-actions">
+        <button
+          type="button"
+          className="admin-notification-btn"
+          onClick={openPendingOrders}
+          aria-label={pendingOrdersLabel}
+          title={pendingOrdersLabel}
+        >
+          <FaHourglassStart aria-hidden="true" />
+          {pendingOrders > 0 ? (
+            <span className="admin-notification-badge" aria-hidden="true">
+              {pendingOrders > 99 ? "99+" : pendingOrders}
+            </span>
+          ) : null}
+        </button>
+
+        <Link
+          href="/"
+          className="admin-storefront-link"
+          title={t("view_storefront")}
+          aria-label={t("view_storefront")}
+        >
+          <span className="text-lg" aria-hidden="true">
+            <MdStorefront />
+          </span>
+          <span className="admin-storefront-link-label">
+            {t("view_storefront")}
+          </span>
+        </Link>
+
         <ThemeSwitcher />
 
         <button
