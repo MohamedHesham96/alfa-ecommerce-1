@@ -255,12 +255,12 @@ export default async function RootLayout({ children }) {
         />
 
         <PageScrollLock />
-        <AnalyticsProvider />
 
         <AppConfigProvider
           initialConfig={initialConfig}
           initialVersion={initialConfigVersion}
         >
+          <AnalyticsProvider />
           <LanguageProvider>
             <AppToastContainer />
             <PwaProvider>

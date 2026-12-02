@@ -11,6 +11,7 @@ import { MdLocalPhone, MdOutlineMailOutline } from "react-icons/md";
 import { getRequest } from "../../../utils/requestsUtils";
 import { useLanguage } from "../../../context/LanguageContext";
 import { useAppConfig, useFeature } from "../../../context/AppConfigContext";
+import { trackMetaWhatsAppClick } from "../../../lib/analytics/meta";
 import { IoIosArrowDown, IoIosArrowRoundDown } from "react-icons/io";
 
 const EMPTY_CONTACT = {
@@ -108,6 +109,7 @@ export default function Footer({ initialContact = null }) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={t("whatsapp")}
+            onClick={() => trackMetaWhatsAppClick("footer_social")}
             className={` w-8 h-8 bg-green-600 text-white rounded-full  p-[6px] ${contact.whatsApp === "" ? "hidden" : "block"
               } `}
           >

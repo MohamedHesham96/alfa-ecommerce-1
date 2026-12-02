@@ -15,6 +15,7 @@ import StarRating from "../../components/StarRating";
 import { categoryPath } from "../../../../lib/seo";
 import { isAdminSession, useAuthRole } from "../../../../utils/authRole";
 import { trackCartAdd, trackWishlistAdd } from "../../../../lib/analytics/client";
+import { trackMetaAddToCart } from "../../../../lib/analytics/meta";
 
 export default function ProductInfo({
     product,
@@ -121,6 +122,15 @@ export default function ProductInfo({
                 );
                 triggerRefresh();
                 trackCartAdd(itemId);
+                try {
+                    trackMetaAddToCart({
+                        itemId,
+                        price: product.price,
+                        quantity: count,
+                    });
+                } catch {
+                    // Meta must never block the cart interaction.
+                }
 
                 if (buyNow) {
                     navigate.push("/user/cart");
@@ -145,6 +155,15 @@ export default function ProductInfo({
                 triggerRefresh();
                 localStorage.setItem("cart", JSON.stringify(cart));
                 trackCartAdd(itemId);
+                try {
+                    trackMetaAddToCart({
+                        itemId,
+                        price: product.price,
+                        quantity: count,
+                    });
+                } catch {
+                    // Meta must never block the cart interaction.
+                }
                 if (buyNow) {
                     navigate.push("/user/cart");
                 } else {

@@ -32,6 +32,36 @@ import {
 } from "./checkoutFulfillment";
 import { beginCriticalOperation } from "../../../../lib/pwa/criticalOperation";
 import { getCrossTabCoordinator } from "../../../../lib/pwa/crossTab";
+import {
+  getMetaBrowserIds,
+  trackMetaInitiateCheckout,
+  trackMetaPurchase,
+} from "../../../../lib/analytics/meta";
+
+function toMetaCartLine(line) {
+  const product = line?.item ?? line;
+  return {
+    // The product id is always itemId; item.id/iLineId are not Meta ids.
+    itemId: product?.itemId ?? line?.itemId,
+    quantity: Number(line?.quantity),
+    unitPrice: Number(
+      line?.unitPrice ?? product?.unitPrice ?? product?.price,
+    ),
+  };
+}
+
+function isValidMetaCartLine(line) {
+  const itemId = Number(line?.itemId);
+  return (
+    Number.isInteger(itemId) &&
+    itemId > 0 &&
+    Number.isFinite(line?.quantity) &&
+    line.quantity > 0 &&
+    Number.isFinite(line?.unitPrice) &&
+    line.unitPrice >= 0
+  );
+}
+
 export default function Cart({ setShowSignIn }) {
   const { t, locale } = useLanguage();
   const { isOnline } = usePwa();
@@ -101,6 +131,8 @@ export default function Cart({ setShowSignIn }) {
       : []),
   ];
   const synced = useRef(false);
+  const initiateCheckoutSignatureRef = useRef(null);
+  const placingOrderRef = useRef(false);
 
   const translate = (key, fallbackAr, fallbackEn) => {
     const translated = t(key);
@@ -497,6 +529,9 @@ export default function Cart({ setShowSignIn }) {
     getProductInCart();
   };
   const placeOrder = async () => {
+    // Guard the in-flight window (double confirm clicks) before the request.
+    if (placingOrderRef.current) return;
+    placingOrderRef.current = true;
     // A service-worker update may not reload the page while an order is in
     // flight: the request must be allowed to reach a definitive server result.
     const releaseCriticalOperation = beginCriticalOperation("checkout");
@@ -519,7 +554,8 @@ export default function Cart({ setShowSignIn }) {
           if (crossTab) {
             releaseCrossTabCheckout = await crossTab.beginCheckout("order");
           }
-          await postRequest(
+          const metaIds = getMetaBrowserIds();
+          const response = await postRequest(
             `/api/users/orders/place-order`,
             buildOrderPayload({
               paymentMethod,
@@ -530,9 +566,21 @@ export default function Cart({ setShowSignIn }) {
               addressId: multipleAddressesEnabled
                 ? deliveryAddressId
                 : null,
+              fbp: metaIds.fbp,
+              fbc: metaIds.fbc,
             }),
             "",
           );
+          // Fire before navigation. The order response is the source of truth
+          // for ids, line quantities/prices and the final net total.
+          const order = response?.data;
+          if (order) {
+            try {
+              trackMetaPurchase(order);
+            } catch {
+              // Meta tracking must never block the order navigation.
+            }
+          }
           navigate.push("/user/ordershistory");
         } else {
           toast.error(t("noProductsInCart"));
@@ -544,6 +592,7 @@ export default function Cart({ setShowSignIn }) {
     } finally {
       if (releaseCrossTabCheckout) releaseCrossTabCheckout();
       releaseCriticalOperation();
+      placingOrderRef.current = false;
       setLoading(false);
     }
   };
@@ -564,6 +613,26 @@ export default function Cart({ setShowSignIn }) {
     if (isPickupSelected && !pickupPlaceId) {
       toast.error(t("select_pickup_place"));
       return;
+    }
+    // Checkout starts when the confirmation dialog is actually opened, not
+    // when the cart renders. One event per distinct cart state prevents
+    // repeated clicks/re-renders from inflating InitiateCheckout.
+    try {
+      const metaItems = items.map(toMetaCartLine);
+      if (metaItems.length > 0 && metaItems.every(isValidMetaCartLine)) {
+        const signature = `${Number(checkoutTotals.netTotal)}|${metaItems
+          .map((line) => `${line.itemId}:${line.quantity}:${line.unitPrice}`)
+          .join(",")}`;
+        if (initiateCheckoutSignatureRef.current !== signature) {
+          const tracked = trackMetaInitiateCheckout({
+            items: metaItems,
+            value: Number(checkoutTotals.netTotal),
+          });
+          if (tracked) initiateCheckoutSignatureRef.current = signature;
+        }
+      }
+    } catch {
+      // Opening the confirmation dialog must never depend on Meta.
     }
     setCheckoutModalOpen(true);
   };

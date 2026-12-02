@@ -8,6 +8,7 @@ import { FaWhatsapp } from "react-icons/fa6";
 import { getRequest } from "../../utils/requestsUtils";
 import { useEffect, useState } from "react";
 import { useLanguage } from "../../context/LanguageContext";
+import { trackMetaWhatsAppClick } from "../../lib/analytics/meta";
 
 export default function UserLayout({ children }) {
   const { t } = useLanguage();
@@ -33,6 +34,7 @@ export default function UserLayout({ children }) {
               target="_blank"
               rel="noopener noreferrer"
               aria-label={t("whatsapp")}
+              onClick={() => trackMetaWhatsAppClick("floating_user_layout")}
               className="fixed bottom-[5.5rem] right-5 z-40 sm:bottom-14"
             >
               <FaWhatsapp

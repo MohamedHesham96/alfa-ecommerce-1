@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { getProductDetails, getItemRatings } from "../../../../utils/functions";
 import { postRequest } from "../../../../utils/requestsUtils";
 import Image from "next/image";
@@ -24,6 +24,7 @@ import Link from "next/link";
 import { categoryPath } from "../../../../lib/seo";
 import { useAuthRole } from "../../../../utils/authRole";
 import { trackProductView } from "../../../../lib/analytics/client";
+import { trackMetaViewContent } from "../../../../lib/analytics/meta";
 
 const EMPTY_PRODUCT = {
   nameEn: "",
@@ -108,12 +109,22 @@ export default function ProductDetails({
   const showSpecifications = useAppConfig("product.showSpecifications", true);
   const galleryLayout = useAppConfig("product.gallery.layout", "THUMBNAILS_SIDE");
   const [product, setProduct] = useState(() => mapProduct(initialProduct));
+  // The mapped view model intentionally has no id. Keep the id of the data
+  // that is actually rendered so Meta events never use a different product's
+  // name/price while the route is still loading.
+  const [loadedItemId, setLoadedItemId] = useState(() =>
+    initialProduct && Number(initialProduct.itemId) === Number(itemId)
+      ? Number(itemId)
+      : null,
+  );
+  const metaViewContentTrackedRef = useRef(null);
 
   const productDetails = useCallback(async () => {
     setLoading(true);
     try {
       const res = await getProductDetails(itemId);
       setProduct(mapProduct(res.data));
+      setLoadedItemId(Number(res.data?.itemId ?? itemId));
     } catch (error) {
       console.log(error);
     } finally {
@@ -164,11 +175,41 @@ export default function ProductDetails({
   useEffect(() => {
     if (initialProduct && Number(initialProduct.itemId) === Number(itemId)) {
       setProduct(mapProduct(initialProduct));
+      setLoadedItemId(Number(itemId));
       setLoading(false);
       return;
     }
     productDetails();
   }, [initialProduct, itemId, productDetails]);
+
+  useEffect(() => {
+    if (loading) return;
+    const id = Number(itemId);
+    if (!Number.isInteger(id) || id <= 0) return;
+    if (loadedItemId !== id) return;
+    const price = Number(product.price);
+    if (!Number.isFinite(price)) return;
+    const name =
+      locale === "ar"
+        ? product.nameAr || product.nameEn
+        : product.nameEn || product.nameAr;
+    if (!name) return;
+    if (metaViewContentTrackedRef.current === id) return;
+    metaViewContentTrackedRef.current = id;
+    try {
+      trackMetaViewContent({ itemId: id, name, price });
+    } catch {
+      // Meta must never break product rendering.
+    }
+  }, [
+    itemId,
+    loadedItemId,
+    loading,
+    locale,
+    product.nameAr,
+    product.nameEn,
+    product.price,
+  ]);
 
   useEffect(() => {
     if (!reviewsEnabled) return;

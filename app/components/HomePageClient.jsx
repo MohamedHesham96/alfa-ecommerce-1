@@ -9,6 +9,7 @@ import { getRequest } from "../../utils/requestsUtils";
 import { useEffect, useState } from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import HomePage from "../user/home/page";
+import { trackMetaWhatsAppClick } from "../../lib/analytics/meta";
 
 export default function HomePageClient({
   children,
@@ -52,6 +53,7 @@ export default function HomePageClient({
             target="_blank"
             rel="noopener noreferrer"
             aria-label={t("whatsapp")}
+            onClick={() => trackMetaWhatsAppClick("floating_home")}
             className="fixed bottom-[5.5rem] right-5 z-40 sm:bottom-14"
           >
             <FaWhatsapp className="rounded-xl bg-green-500 p-1 text-5xl text-white drop-shadow-lg duration-300 hover:scale-110" />

@@ -12,6 +12,8 @@ export function buildOrderPayload({
   fulfillmentType,
   pickupPlaceId,
   addressId,
+  fbp,
+  fbc,
 }) {
   const type =
     fulfillmentType === FULFILLMENT_TYPE.PICKUP
@@ -30,6 +32,11 @@ export function buildOrderPayload({
   if (type === FULFILLMENT_TYPE.DELIVERY && addressId != null) {
     payload.addressId = addressId;
   }
+
+  // Optional Meta browser identifiers used only for server-side CAPI
+  // matching. They are never persisted by the order service.
+  if (typeof fbp === "string" && fbp.trim()) payload.fbp = fbp.trim();
+  if (typeof fbc === "string" && fbc.trim()) payload.fbc = fbc.trim();
 
   // The delivery area is intentionally not part of the order payload. It is
   // fixed by the saved address/profile and can only be changed there.
