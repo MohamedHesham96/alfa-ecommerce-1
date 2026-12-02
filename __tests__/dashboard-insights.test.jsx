@@ -55,22 +55,28 @@ describe("dashboard insights", () => {
           usersWithOrders: 7,
           ordersPercentage: 29.2,
         },
+        averageDeliveryDays: 3.2,
+        returnedOrdersPercentage: 7.1,
+        returnStats: { total: 4 },
       },
     });
   });
 
-  it("renders the extra KPI cards with order value and average order value", async () => {
+  it("renders delivery time, average order value, and returned orders KPIs", async () => {
     render(wrap(<Dashboard_Details />));
 
     expect(
-      await screen.findByText("dashboard_orders_value"),
+      await screen.findByText("dashboard_average_delivery_time"),
     ).toBeInTheDocument();
-    expect(await screen.findByText(/20,900/)).toBeInTheDocument();
+    expect(await screen.findByText(/3\.2/)).toBeInTheDocument();
     expect(
       screen.getByText("dashboard_average_order_value"),
     ).toBeInTheDocument();
-    expect(await screen.findByText(/2,985.71/)).toBeInTheDocument();
-    expect(screen.getByText("users_stats_with_orders")).toBeInTheDocument();
+    expect(await screen.findByText(/2986/)).toBeInTheDocument();
+    expect(
+      screen.getByText("dashboard_returned_orders_rate"),
+    ).toBeInTheDocument();
+    expect(await screen.findByText(/7\.1%/)).toBeInTheDocument();
     expect(screen.getByText("dashboard_delivery_rate")).toBeInTheDocument();
   });
 

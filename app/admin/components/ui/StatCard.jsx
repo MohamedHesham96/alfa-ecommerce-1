@@ -1,6 +1,19 @@
+import AnimatedNumber from "./AnimatedNumber";
+
+function isNumericValue(value) {
+  if (typeof value === "number") {
+    return Number.isFinite(value);
+  }
+  if (typeof value === "string" && value.trim() !== "") {
+    return Number.isFinite(Number(value));
+  }
+  return false;
+}
+
 export default function StatCard({
   label,
   value,
+  formatValue,
   icon,
   tone = "rose",
   hint,
@@ -8,6 +21,12 @@ export default function StatCard({
   className = "",
   valuePrefix = "",
 }) {
+  const renderedValue = isNumericValue(value) ? (
+    <AnimatedNumber value={Number(value)} format={formatValue} />
+  ) : (
+    value
+  );
+
   const content = (
     <>
       <div className="admin-stat-top">
@@ -15,7 +34,7 @@ export default function StatCard({
           <p className="admin-stat-label">{label}</p>
           <p className="admin-stat-value mt-2">
             {valuePrefix}
-            {value}
+            {renderedValue}
           </p>
           {hint ? <p className="admin-stat-hint">{hint}</p> : null}
         </div>

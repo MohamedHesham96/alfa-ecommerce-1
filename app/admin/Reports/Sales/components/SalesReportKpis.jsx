@@ -60,6 +60,10 @@ export default function SalesReportKpis({
   const currency = summary.currency || t("currency");
   const comparison = summary.comparison;
   const metrics = summary.metrics;
+  // KPI counters show plain whole numbers only (no separators or decimals).
+  // The currency label stays in the hints and detail views where it is
+  // needed for context.
+  const formatAmount = (number) => String(Math.round(Number(number) || 0));
 
   const cards = [
     {
@@ -68,7 +72,8 @@ export default function SalesReportKpis({
       tip: t("sales_report_tip_gross"),
       icon: <MdTrendingUp />,
       tone: "blue",
-      value: formatMoney(metrics.grossSales, locale, currency),
+      value: metrics.grossSales,
+      formatValue: formatAmount,
       delta: comparison?.deltas?.grossSales,
       money: true,
       drill: {},
@@ -79,7 +84,8 @@ export default function SalesReportKpis({
       tip: t("sales_report_tip_net"),
       icon: <MdOutlineReceiptLong />,
       tone: "green",
-      value: formatMoney(metrics.netSales, locale, currency),
+      value: metrics.netSales,
+      formatValue: formatAmount,
       delta: comparison?.deltas?.netSales,
       money: true,
       drill: {},
@@ -90,7 +96,8 @@ export default function SalesReportKpis({
       tip: t("sales_report_tip_delivered"),
       icon: <MdLocalShipping />,
       tone: "purple",
-      value: formatMoney(metrics.deliveredRevenue, locale, currency),
+      value: metrics.deliveredRevenue,
+      formatValue: formatAmount,
       delta: comparison?.deltas?.deliveredRevenue,
       money: true,
       drill: { orderStates: ["DELIVERED"] },
@@ -101,7 +108,8 @@ export default function SalesReportKpis({
       tip: t("sales_report_tip_total_orders"),
       icon: <MdShoppingCartCheckout />,
       tone: "amber",
-      value: formatNumber(metrics.totalOrders, locale),
+      value: metrics.totalOrders,
+      formatValue: formatAmount,
       delta: comparison?.deltas?.totalOrders,
       money: false,
       drill: {},
@@ -112,7 +120,8 @@ export default function SalesReportKpis({
       tip: t("sales_report_tip_aov"),
       icon: <MdAttachMoney />,
       tone: "rose",
-      value: formatMoney(metrics.averageOrderValue, locale, currency),
+      value: metrics.averageOrderValue,
+      formatValue: formatAmount,
       delta: comparison?.deltas?.averageOrderValue,
       money: true,
       drill: {},
@@ -123,7 +132,8 @@ export default function SalesReportKpis({
       tip: t("sales_report_tip_items"),
       icon: <MdShoppingBasket />,
       tone: "blue",
-      value: formatNumber(metrics.itemsSold, locale),
+      value: metrics.itemsSold,
+      formatValue: formatAmount,
       delta: comparison?.deltas?.itemsSold,
       money: false,
       drill: {},
@@ -134,7 +144,8 @@ export default function SalesReportKpis({
       tip: t("sales_report_tip_discounts"),
       icon: <MdPercent />,
       tone: "amber",
-      value: formatMoney(metrics.totalDiscounts, locale, currency),
+      value: metrics.totalDiscounts,
+      formatValue: formatAmount,
       delta: comparison?.deltas?.totalDiscounts,
       money: true,
       drill: {},
@@ -145,7 +156,8 @@ export default function SalesReportKpis({
       tip: t("sales_report_tip_shipping"),
       icon: <MdLocalShipping />,
       tone: "gray",
-      value: formatMoney(metrics.shippingCharges, locale, currency),
+      value: metrics.shippingCharges,
+      formatValue: formatAmount,
       delta: comparison?.deltas?.shippingCharges,
       money: true,
       drill: { fulfillmentTypes: ["DELIVERY"] },
@@ -156,7 +168,8 @@ export default function SalesReportKpis({
       tip: t("sales_report_tip_cancelled_orders"),
       icon: <MdCancel />,
       tone: "rose",
-      value: formatNumber(metrics.cancelledOrders, locale),
+      value: metrics.cancelledOrders,
+      formatValue: formatAmount,
       delta: comparison?.deltas?.cancelledOrders,
       money: false,
       drill: { orderStates: ["CANCELLED"] },
@@ -168,7 +181,8 @@ export default function SalesReportKpis({
       tip: t("sales_report_tip_cancelled_value"),
       icon: <MdPaid />,
       tone: "rose",
-      value: formatMoney(metrics.cancelledTotalValue, locale, currency),
+      value: metrics.cancelledTotalValue,
+      formatValue: formatAmount,
       delta: comparison?.deltas?.cancelledTotalValue,
       money: true,
       drill: { orderStates: ["CANCELLED"] },
@@ -189,7 +203,8 @@ export default function SalesReportKpis({
       tip: t("sales_report_tip_returned_orders"),
       icon: <MdUndo />,
       tone: "purple",
-      value: formatNumber(metrics.returnedOrders, locale),
+      value: metrics.returnedOrders,
+      formatValue: formatAmount,
       delta: comparison?.deltas?.returnedOrders,
       money: false,
       drill: {},
@@ -215,6 +230,7 @@ export default function SalesReportKpis({
             </span>
           }
           value={card.value}
+          formatValue={card.formatValue}
           icon={card.icon}
           tone={card.tone}
           onClick={() => onDrillDown?.(card.drill ?? {}, card.key)}

@@ -1005,6 +1005,13 @@ html .admin-shell .font-black {
   color: var(--admin-ink);
 }
 
+/* Shared count-up presentation for KPI values. Tabular numerals keep the
+   card width stable while AnimatedNumber tweens towards the backend value. */
+.admin-counter {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
 .admin-stat-hint {
   margin-top: 0.35rem;
   font-size: 0.75rem;

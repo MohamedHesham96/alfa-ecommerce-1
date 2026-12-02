@@ -5,10 +5,10 @@ import { AiOutlineUsergroupAdd } from "react-icons/ai";
 import { IoFileTray } from "react-icons/io5";
 import {
   PiChartLineUpFill,
-  PiShoppingCartFill,
+  PiClockCountdownFill,
   PiTruckFill,
 } from "react-icons/pi";
-import { RiMoneyDollarCircleLine } from "react-icons/ri";
+import { TbTruckReturn } from "react-icons/tb";
 import { useLanguage } from "../../../../context/LanguageContext.js";
 import { useRouter } from "next/navigation.js";
 import { useNamePageInAdminContext } from "../../../../context/namePageInAdmin.jsx";
@@ -53,15 +53,13 @@ export default function Dashboard_Details() {
       ? (Number(deliveredOrders) / nonCancelledOrders) * 100
       : 0;
   const totalCustomers = summary?.userStats?.totalUsers ?? 0;
-  const customersWithOrders = summary?.userStats?.usersWithOrders ?? 0;
-  const customersOrdersPercentage = Number(
-    summary?.userStats?.ordersPercentage ?? 0,
+  const averageDeliveryDays = summary?.averageDeliveryDays;
+  const returnedOrdersPercentage = Number(
+    summary?.returnedOrdersPercentage ?? 0,
   );
+  const returnsTotal = Number(summary?.returnStats?.total ?? 0);
 
-  const formatMoney = (value) =>
-    `${Number(value || 0).toLocaleString("en-US", {
-      maximumFractionDigits: 2,
-    })} ${t("currency")}`;
+  const formatAmount = (value) => String(Math.round(Number(value) || 0));
 
   const openOrders = (state = null) => {
     setSelectedState(state);
@@ -112,17 +110,26 @@ export default function Dashboard_Details() {
 
       <div className="grid w-full grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
         <StatCard
-          label={t("dashboard_orders_value")}
-          value={formatMoney(totalOrderValue)}
-          hint={t("dashboard_orders_value_hint")}
-          icon={<RiMoneyDollarCircleLine />}
+          label={t("dashboard_average_delivery_time")}
+          value={
+            averageDeliveryDays == null ? "—" : Number(averageDeliveryDays)
+          }
+          formatValue={(number) =>
+            `${Number(number).toFixed(1)} ${t("dashboard_delivery_time_unit")}`
+          }
+          hint={
+            averageDeliveryDays == null
+              ? t("dashboard_delivery_time_no_data")
+              : t("dashboard_delivery_time_hint")
+          }
+          icon={<PiClockCountdownFill />}
           tone="green"
-          onClick={() => openOrders()}
         />
 
         <StatCard
           label={t("dashboard_average_order_value")}
-          value={formatMoney(averageOrderValue)}
+          value={averageOrderValue}
+          formatValue={formatAmount}
           hint={t("dashboard_average_order_value_hint")}
           icon={<PiChartLineUpFill />}
           tone="purple"
@@ -130,22 +137,22 @@ export default function Dashboard_Details() {
         />
 
         <StatCard
-          label={t("users_stats_with_orders")}
-          value={customersWithOrders}
-          hint={`${customersOrdersPercentage.toFixed(1)}% ${t(
-            "users_stats_percentage_of_total",
-          )}`}
-          icon={<PiShoppingCartFill />}
+          label={t("dashboard_returned_orders_rate")}
+          value={returnedOrdersPercentage}
+          formatValue={(number) => `${Number(number).toFixed(1)}%`}
+          hint={`${t("dashboard_returns_total")}: ${returnsTotal}`}
+          icon={<TbTruckReturn />}
           tone="rose"
           onClick={() => {
-            navigate.push("/admin/UsersPage/Users");
-            setSelectedNamePage("Users Management");
+            navigate.push("/admin/Returns");
+            setSelectedNamePage("Returns Management");
           }}
         />
 
         <StatCard
           label={t("dashboard_delivery_rate")}
-          value={`${deliveryRate.toFixed(1)}%`}
+          value={deliveryRate}
+          formatValue={(number) => `${Math.round(Number(number) || 0)}%`}
           hint={`${deliveredOrders} ${t("delivered_orders")}`}
           icon={<PiTruckFill />}
           tone="blue"

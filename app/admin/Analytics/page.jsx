@@ -62,6 +62,10 @@ export default function WebsiteAnalyticsPage() {
     (value) => numberFormatter.format(Number(value) || 0),
     [numberFormatter],
   );
+  const formatCounter = useCallback(
+    (value) => String(Math.round(Number(value) || 0)),
+    [],
+  );
 
   const formatDuration = useCallback(
     (seconds) => {
@@ -289,7 +293,8 @@ export default function WebsiteAnalyticsPage() {
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 2xl:grid-cols-6">
             <StatCard
               label={t("analytics_active_now")}
-              value={formatNumber(activeValue)}
+              value={activeValue}
+              formatValue={formatCounter}
               icon={<MdOutlinePeopleAlt />}
               tone="rose"
               hint={
@@ -301,28 +306,32 @@ export default function WebsiteAnalyticsPage() {
             />
             <StatCard
               label={t("analytics_today_visitors")}
-              value={formatNumber(summary.todayVisitors)}
+              value={summary.todayVisitors}
+              formatValue={formatCounter}
               icon={<MdPeopleOutline />}
               tone="blue"
               hint={t("analytics_legend_visitors")}
             />
             <StatCard
               label={t("analytics_today_page_views")}
-              value={formatNumber(summary.todayPageViews)}
+              value={summary.todayPageViews}
+              formatValue={formatCounter}
               icon={<MdOutlineVisibility />}
               tone="amber"
               hint={t("analytics_legend_page_views")}
             />
             <StatCard
               label={t("analytics_week_visitors")}
-              value={formatNumber(summary.weekVisitors)}
+              value={summary.weekVisitors}
+              formatValue={formatCounter}
               icon={<MdDateRange />}
               tone="purple"
               hint={t("analytics_legend_visitors")}
             />
             <StatCard
               label={t("analytics_month_visitors")}
-              value={formatNumber(summary.monthVisitors)}
+              value={summary.monthVisitors}
+              formatValue={formatCounter}
               icon={<MdCalendarMonth />}
               tone="green"
               hint={t("analytics_legend_visitors")}
@@ -337,7 +346,8 @@ export default function WebsiteAnalyticsPage() {
                     )
                   : t("analytics_year_visitors")
               }
-              value={formatNumber(summary.yearVisitors)}
+              value={summary.yearVisitors}
+              formatValue={formatCounter}
               icon={<MdEventAvailable />}
               tone="gray"
               hint={t("analytics_legend_visitors")}
