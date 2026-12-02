@@ -1,4 +1,6 @@
 const PRODUCTION_ORIGIN = "https://alfagrouptech.com";
+const PIXEL_ID = "2330167427824034";
+const CURRENCY = "EGP";
 
 function setLocation(origin, pathname) {
   Object.defineProperty(window, "location", {
@@ -7,12 +9,21 @@ function setLocation(origin, pathname) {
   });
 }
 
-function loadMeta({ pixelEnabled = true } = {}) {
+function loadMeta({
+  pixelEnabled = true,
+  pixelId = PIXEL_ID,
+  currency = CURRENCY,
+} = {}) {
   let meta;
+  process.env.NEXT_PUBLIC_META_ORIGIN = PRODUCTION_ORIGIN;
   jest.isolateModules(() => {
     const store = require("../lib/appConfigStore");
     store.initializeAppConfig(
-      { "integrations.meta.pixel.enabled": pixelEnabled },
+      {
+        "integrations.meta.pixel.enabled": pixelEnabled,
+        "integrations.meta.pixelId": pixelId,
+        "integrations.meta.currency": currency,
+      },
       1,
     );
     meta = require("../lib/analytics/meta");
@@ -46,6 +57,24 @@ describe("Meta Pixel helper production restrictions", () => {
     expect(window.fbq).not.toHaveBeenCalled();
   });
 
+  it("never sends when the admin Pixel ID is missing or invalid", () => {
+    setLocation(PRODUCTION_ORIGIN, "/products/example");
+    const meta = loadMeta({ pixelId: "not-a-pixel" });
+
+    expect(meta.trackMetaStandardEvent("PageView")).toBe(false);
+    expect(window.fbq).not.toHaveBeenCalled();
+  });
+
+  it("does not send value events without an admin currency", () => {
+    setLocation(PRODUCTION_ORIGIN, "/products/example");
+    const meta = loadMeta({ currency: "" });
+
+    expect(
+      meta.trackMetaViewContent({ itemId: 123, name: "Receiver", price: 150 }),
+    ).toBe(false);
+    expect(window.fbq).not.toHaveBeenCalled();
+  });
+
   it("never accepts www or http variants", () => {
     setLocation("https://www.alfagrouptech.com", "/");
     let meta = loadMeta();
@@ -72,13 +101,18 @@ describe("Meta Pixel helper production restrictions", () => {
       meta.trackMetaViewContent({ itemId: 123, name: "Receiver", price: 150 }),
     ).toBe(true);
 
-    expect(window.fbq).toHaveBeenCalledWith("track", "ViewContent", {
-      content_ids: ["123"],
-      content_type: "product",
-      content_name: "Receiver",
-      value: 150,
-      currency: "EGP",
-    });
+    expect(window.fbq).toHaveBeenCalledWith(
+      "trackSingle",
+      PIXEL_ID,
+      "ViewContent",
+      {
+        content_ids: ["123"],
+        content_type: "product",
+        content_name: "Receiver",
+        value: 150,
+        currency: "EGP",
+      },
+    );
   });
 
   it("queues events until fbq exists and flushes exactly once", () => {
@@ -95,13 +129,18 @@ describe("Meta Pixel helper production restrictions", () => {
     meta.flushMetaEventQueue();
 
     expect(window.fbq).toHaveBeenCalledTimes(1);
-    expect(window.fbq).toHaveBeenCalledWith("track", "AddToCart", {
-      content_ids: ["9"],
-      content_type: "product",
-      value: 40,
-      currency: "EGP",
-      num_items: 2,
-    });
+    expect(window.fbq).toHaveBeenCalledWith(
+      "trackSingle",
+      PIXEL_ID,
+      "AddToCart",
+      {
+        content_ids: ["9"],
+        content_type: "product",
+        value: 40,
+        currency: "EGP",
+        num_items: 2,
+      },
+    );
   });
 
   it("fires one PageView per path even when effects re-run", () => {
@@ -130,7 +169,8 @@ describe("Meta Pixel helper production restrictions", () => {
 
     expect(window.fbq).toHaveBeenCalledTimes(1);
     expect(window.fbq).toHaveBeenCalledWith(
-      "track",
+      "trackSingle",
+      PIXEL_ID,
       "Purchase",
       {
         content_ids: ["123", "456"],
@@ -154,8 +194,13 @@ describe("Meta Pixel helper production restrictions", () => {
 
     meta.trackMetaWhatsAppClick("floating_home");
 
-    expect(window.fbq).toHaveBeenCalledWith("trackCustom", "WhatsAppClick", {
-      link_location: "floating_home",
-    });
+    expect(window.fbq).toHaveBeenCalledWith(
+      "trackSingleCustom",
+      PIXEL_ID,
+      "WhatsAppClick",
+      {
+        link_location: "floating_home",
+      },
+    );
   });
 });

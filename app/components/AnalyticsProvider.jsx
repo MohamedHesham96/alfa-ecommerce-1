@@ -9,6 +9,7 @@ import {
   trackPageView,
 } from "../../lib/analytics/client";
 import {
+  META_PIXEL_ID_SETTING_KEY,
   META_PIXEL_SETTING_KEY,
   trackMetaPageView,
 } from "../../lib/analytics/meta";
@@ -23,6 +24,7 @@ import MetaPixel from "./MetaPixel";
 export default function AnalyticsProvider() {
   const pathname = usePathname();
   const metaPixelEnabled = useAppConfig(META_PIXEL_SETTING_KEY, false);
+  const metaPixelId = useAppConfig(META_PIXEL_ID_SETTING_KEY, "");
 
   useEffect(() => {
     const stop = startAnalytics();
@@ -50,5 +52,10 @@ export default function AnalyticsProvider() {
     }
   }, [pathname, metaPixelEnabled]);
 
-  return <MetaPixel enabled={Boolean(metaPixelEnabled)} />;
+  return (
+    <MetaPixel
+      enabled={Boolean(metaPixelEnabled)}
+      pixelId={metaPixelId}
+    />
+  );
 }

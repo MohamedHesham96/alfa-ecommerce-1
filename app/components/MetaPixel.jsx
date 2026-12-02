@@ -5,21 +5,25 @@ import Script from "next/script";
 import { usePathname } from "next/navigation";
 
 import {
-  META_PIXEL_ID,
   isMetaTrackingAllowed,
+  normalizeMetaPixelId,
 } from "../../lib/analytics/meta";
 
 /**
  * Official Meta Pixel base code, restricted to the exact live production
- * origin. The snippet intentionally does not send an automatic PageView:
- * AnalyticsProvider owns SPA page-view tracking so there is one PageView per
- * actual navigation and no duplicate first-load event.
+ * origin and the admin-configured Pixel ID. The snippet intentionally does
+ * not send an automatic PageView: AnalyticsProvider owns SPA page-view
+ * tracking so there is one PageView per actual navigation.
  */
-const PIXEL_BASE_CODE = `
+function buildPixelBaseCode(pixelId) {
+  return `
 (function () {
   try {
-    if (window.__alfaMetaPixelInitialized) return;
-    window.__alfaMetaPixelInitialized = true;
+    if (!window.__alfaMetaPixelInitialized || typeof window.__alfaMetaPixelInitialized !== 'object') {
+      window.__alfaMetaPixelInitialized = {};
+    }
+    if (window.__alfaMetaPixelInitialized['${pixelId}']) return;
+    window.__alfaMetaPixelInitialized['${pixelId}'] = true;
 
     !function (f, b, e, v, n, t, s) {
       if (f.fbq) return;
@@ -38,7 +42,7 @@ const PIXEL_BASE_CODE = `
       s.parentNode.insertBefore(t, s);
     }(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
 
-    window.fbq('init', '${META_PIXEL_ID}');
+    window.fbq('init', '${pixelId}');
     if (typeof window.__alfaMetaPixelFlush === 'function') {
       window.__alfaMetaPixelFlush();
     }
@@ -47,25 +51,28 @@ const PIXEL_BASE_CODE = `
   }
 })();
 `;
+}
 
-export default function MetaPixel({ enabled = false }) {
+export default function MetaPixel({ enabled = false, pixelId = "" }) {
   const pathname = usePathname();
+  const activePixelId = normalizeMetaPixelId(pixelId);
   const [active, setActive] = useState(false);
 
   useEffect(() => {
     // The server render cannot prove the browser origin; only enable after an
     // exact client-side origin and System Setting check. Admin and other
     // excluded routes do not even load the Pixel script.
-    setActive(Boolean(enabled) && isMetaTrackingAllowed());
-  }, [enabled, pathname]);
+    setActive(Boolean(enabled) && Boolean(activePixelId) && isMetaTrackingAllowed());
+  }, [enabled, activePixelId, pathname]);
 
-  if (!active) return null;
+  if (!active || !activePixelId) return null;
 
   return (
     <Script
       id="alfa-meta-pixel"
+      key={activePixelId}
       strategy="afterInteractive"
-      dangerouslySetInnerHTML={{ __html: PIXEL_BASE_CODE }}
+      dangerouslySetInnerHTML={{ __html: buildPixelBaseCode(activePixelId) }}
     />
   );
 }
