@@ -47,6 +47,7 @@ import {
 } from "../../../utils/functions";
 import { getRequest } from "../../../utils/requestsUtils";
 import { productPath } from "../../../lib/seo";
+import { getAdTheme } from "../../../lib/adTheme";
 
 // ==============================
 // Constants
@@ -65,7 +66,7 @@ const EMPTY_ADS = {
   ad1: {
     itemId: "",
     imageUrl: "",
-  
+    themeColor: "",
   },
   ad2: {
     itemId: "",
@@ -106,6 +107,7 @@ const buildAdsMap = (adsList = []) => {
         itemId: ad.itemId,
         title: ad.title,
         titleAr: ad.titleAr,
+        themeColor: ad.themeColor || "",
       };
     }
   });
@@ -128,6 +130,7 @@ function HomeHero({
   locale,
 }) {
   const hasAd = Boolean(ads.ad1.imageUrl);
+  const adTheme = getAdTheme(ads.ad1.themeColor);
   const adHref = ads.ad1.itemId
     ? productPath({
         ...ad1Product,
@@ -152,8 +155,11 @@ function HomeHero({
                 <AdHeroSkeleton />
               ) : (
                 <div className="group xl:w-[580px] lg:w-[500px] xs:w-full h-[350px] rounded-2xl  cursor-pointer
-                text-[#EAEBB8] bg-gradient-to-b from-[#2F4D4C] via-[#263F40] to-[#0F1B1B]
                 flex flex-col justify-between items-center relative overflow-hidden"
+                  style={{
+                    backgroundImage: adTheme.gradient,
+                    color: adTheme.textColor,
+                  }}
                 >
                   <Link
                     href={adHref}

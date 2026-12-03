@@ -8,6 +8,11 @@ import { getRequest, postRequest, putRequest } from "../../../../utils/requestsU
 import { useRefresh } from "../../../../context/refreshContext.jsx";
 import Select from "react-select";
 import { getProductDetails, getThumbnailUrl } from "../../../../utils/functions.jsx";
+import {
+    DEFAULT_AD_THEME_COLOR,
+    getAdTheme,
+    normalizeThemeColor,
+} from "../../../../lib/adTheme";
 const IMAGE_BASE_URL = process.env.NEXT_PUBLIC_API_IMAGE_BASE_URL;
 
 const resolveProductImage = (product) =>
@@ -34,7 +39,8 @@ export default function AdsForm({ isFormOpen, setIsFormOpen, productsOptions, ad
         imageUrl: "",
         titleAr: "",
         title: "",
-        itemId: ""
+        itemId: "",
+        themeColor: DEFAULT_AD_THEME_COLOR,
     });
     const [selectedProduct, setSelectedProduct] = useState(null);
     const [focusedOption, setFocusedOption] = useState(null);
@@ -207,8 +213,10 @@ export default function AdsForm({ isFormOpen, setIsFormOpen, productsOptions, ad
         const titleAr = data?.titleAr;
         const title = data?.title ?? "";
         const itemIdNum = data?.itemId ?? "";
+        const themeColor =
+            normalizeThemeColor(data?.themeColor) || DEFAULT_AD_THEME_COLOR;
 
-        setAdData({ id, imageUrl, titleAr, title, itemId: itemIdNum });
+        setAdData({ id, imageUrl, titleAr, title, itemId: itemIdNum, themeColor });
         if (itemIdNum) {
             selectProductOption(itemIdNum);
         } else {
@@ -241,10 +249,10 @@ export default function AdsForm({ isFormOpen, setIsFormOpen, productsOptions, ad
             } else if (offerId) {
                 getAdData();
             } else {
-                setAdData({ id: "", imageUrl: "", titleAr: "", title: "", itemId: "" });
+                setAdData({ id: "", imageUrl: "", titleAr: "", title: "", itemId: "", themeColor: DEFAULT_AD_THEME_COLOR });
             }
         } else {
-            setAdData({ id: "", imageUrl: "", titleAr: "", title: "", itemId: "" });
+            setAdData({ id: "", imageUrl: "", titleAr: "", title: "", itemId: "", themeColor: DEFAULT_AD_THEME_COLOR });
         }
     }, [isFormOpen, isUpdateMode, offerId, adDataKey, adDataProp, clearNewImage, loadFromProps, getAdData]);
 
@@ -266,6 +274,12 @@ export default function AdsForm({ isFormOpen, setIsFormOpen, productsOptions, ad
         formData.append("titleAr", adData.titleAr);
         formData.append("title", adData.title);
         formData.append("number", adNumber)
+        if (adNumber === 1) {
+            formData.append(
+                "themeColor",
+                normalizeThemeColor(adData.themeColor) || DEFAULT_AD_THEME_COLOR
+            );
+        }
 
         try {
             setLoading(true);
@@ -289,6 +303,8 @@ export default function AdsForm({ isFormOpen, setIsFormOpen, productsOptions, ad
             setIsFormOpen(false);
         }
     }
+
+    const themePreview = getAdTheme(adData.themeColor);
 
     return (
         <div
@@ -446,6 +462,80 @@ export default function AdsForm({ isFormOpen, setIsFormOpen, productsOptions, ad
                                     ) : null}
 
                                 </div>
+                                {adNumber === 1 ? (
+                                    <div className="flex flex-col gap-2">
+                                        <label className="admin-label" htmlFor="AdThemeColor">
+                                            {t("ad_background_color")}
+                                        </label>
+                                        <div className="flex items-center gap-2">
+                                            <input
+                                                id="AdThemeColor"
+                                                type="color"
+                                                value={themePreview.baseColor}
+                                                onChange={(e) =>
+                                                    setAdData((prev) => ({
+                                                        ...prev,
+                                                        themeColor: e.target.value.toUpperCase(),
+                                                    }))
+                                                }
+                                                className="h-11 w-14 shrink-0 cursor-pointer rounded-lg border border-[var(--admin-border-strong)] bg-[var(--admin-surface)] p-1"
+                                            />
+                                            <input
+                                                type="text"
+                                                value={adData.themeColor}
+                                                dir="ltr"
+                                                maxLength={7}
+                                                onChange={(e) => {
+                                                    const value = e.target.value;
+                                                    setAdData((prev) => ({
+                                                        ...prev,
+                                                        themeColor: value.startsWith("#")
+                                                            ? value
+                                                            : `#${value}`,
+                                                    }));
+                                                }}
+                                                onBlur={() =>
+                                                    setAdData((prev) => ({
+                                                        ...prev,
+                                                        themeColor:
+                                                            normalizeThemeColor(prev.themeColor) ||
+                                                            DEFAULT_AD_THEME_COLOR,
+                                                    }))
+                                                }
+                                                className="admin-input flex-1 font-mono uppercase"
+                                                placeholder={DEFAULT_AD_THEME_COLOR}
+                                                aria-label={t("ad_background_color")}
+                                            />
+                                            <button
+                                                type="button"
+                                                className="admin-btn admin-btn-secondary shrink-0"
+                                                onClick={() =>
+                                                    setAdData((prev) => ({
+                                                        ...prev,
+                                                        themeColor: DEFAULT_AD_THEME_COLOR,
+                                                    }))
+                                                }
+                                            >
+                                                {t("default_color")}
+                                            </button>
+                                        </div>
+                                        <p className="text-[11px] text-[var(--admin-muted)]">
+                                            {t("ad_background_color_hint")}
+                                        </p>
+                                        <div
+                                            className="mt-1 flex h-[92px] flex-col items-center justify-center gap-1 rounded-xl border border-[var(--admin-border)] px-3 text-center"
+                                            style={{
+                                                backgroundImage: themePreview.gradient,
+                                                color: themePreview.textColor,
+                                            }}
+                                        >
+                                            <span className="text-[10px]">{t("Special_Offer")}</span>
+                                            <span className="text-sm font-semibold">
+                                                {selectedProduct?.label || t("preview")}
+                                            </span>
+                                        </div>
+                                    </div>
+                                ) : null}
                                 <div className="flex flex-col gap-1.5 rounded-xl">
                                     <label className="admin-label">
                                         {t("choose_product")}
