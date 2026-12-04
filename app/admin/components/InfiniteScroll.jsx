@@ -274,6 +274,11 @@ export function useInfiniteScroll({
 
   const pageRef = useRef(initialCache?.pageIndex ?? 0);
   const busyRef = useRef(false);
+  // A "load more" can arrive while another request is in flight (for example
+  // the background revalidation of a cached table). Dropping it leaves the
+  // sentinel visible but never retried, so remember it and run it when the
+  // current request finishes.
+  const pendingMoreRef = useRef(false);
   const seqRef = useRef(0);
   const hasMoreRef = useRef(initialCache?.hasMore ?? true);
   const aliveRef = useRef(true);
@@ -319,7 +324,13 @@ export function useInfiniteScroll({
       if (!enabledRef.current) return;
       // A "more" request must never overlap another request, while a "reset"
       // is allowed to supersede an in-flight request (search/filter changed).
-      if (mode === "more" && (busyRef.current || !hasMoreRef.current)) return;
+      if (mode === "more") {
+        if (!hasMoreRef.current) return;
+        if (busyRef.current) {
+          pendingMoreRef.current = true;
+          return;
+        }
+      }
 
       if (mode === "reset") {
         abortRef.current?.abort();
@@ -337,6 +348,7 @@ export function useInfiniteScroll({
         setLoadingMore(true);
       }
 
+      let failed = false;
       try {
         const result = await loadRef.current(page, {
           signal: abortRef.current?.signal,
@@ -386,6 +398,7 @@ export function useInfiniteScroll({
         ) {
           return;
         }
+        failed = true;
         setError(err);
         // Keep loading available so the user can retry.
         hasMoreRef.current = true;
@@ -396,6 +409,16 @@ export function useInfiniteScroll({
           if (aliveRef.current) {
             setLoading(false);
             setLoadingMore(false);
+          }
+          const resumeMore = pendingMoreRef.current;
+          pendingMoreRef.current = false;
+          if (
+            resumeMore &&
+            !failed &&
+            hasMoreRef.current &&
+            aliveRef.current
+          ) {
+            runRef.current(pageRef.current + 1, "more");
           }
         }
       }
