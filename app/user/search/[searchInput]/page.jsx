@@ -1,15 +1,22 @@
 "use client";
 
 import { Fragment, use, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { postRequest } from "../../../../utils/requestsUtils";
 import ProductCard from "../../components/ProductCard";
 import { useLanguage } from "../../../../context/LanguageContext";
-import { useAppConfig } from "../../../../context/AppConfigContext";
+import {
+  useAppConfig,
+  useFeature,
+} from "../../../../context/AppConfigContext";
 import Select from "react-select";
 import { MdFilterAlt } from "react-icons/md";
+import { FaWandMagicSparkles } from "react-icons/fa6";
 import { LuColumns2, LuColumns3, LuColumns4 } from "react-icons/lu";
 import Filter from "./components/filter"
 import Pagination from "./components/Pagination"
+import ProductAdvisor from "../../../components/ProductAdvisor";
+import AuthModal from "../../../components/auth/AuthModal";
 import { decodeSearchInput } from "../../../../utils/functions";
 import { trackSearch } from "../../../../lib/analytics/client";
 
@@ -24,8 +31,11 @@ export default function Searchpage({params}) {
     const searchInput = decodeSearchInput(resolvedParams?.searchInput);
 
   const { t } = useLanguage();
+  const navigate = useRouter();
+  const advisorEnabled = useFeature("ENABLE_PRODUCT_ADVISOR");
   const configuredPageSize = useAppConfig("catalog.productsPerPage", 12);
   const configuredGridColumns = useAppConfig("catalog.gridColumns", 4);
+  const [advisorOpen, setAdvisorOpen] = useState(false);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(0);
@@ -268,6 +278,15 @@ const normalizePage = (payload, fallbackSize) => {
     if (currentPage !== 0) setCurrentPage(0);
   };
 
+  const handleAdvisorSelection = ({ usage, budget }) => {
+    setAdvisorOpen(false);
+    const params = new URLSearchParams({
+      advisorUsage: usage,
+      advisorBudget: budget,
+    });
+    navigate.push(`/products?${params.toString()}`);
+  };
+
   return (
     <div className="mb-20 flex flex-col md:flex-row w-full min-h-screen gap-5 p-0">
       <Filter
@@ -297,6 +316,16 @@ const normalizePage = (payload, fallbackSize) => {
               <MdFilterAlt className="w-4 h-4 text-red-600" />
               {t("filters")}
             </button>
+            {advisorEnabled ? (
+              <button
+                type="button"
+                onClick={() => setAdvisorOpen(true)}
+                className="bg-white flex items-center gap-2 text-xs font-semibold text-gray-700 border rounded-full px-4 h-10 hover:border-red-400 hover:text-red-600 active:scale-95 transition-all"
+              >
+                <FaWandMagicSparkles className="w-4 h-4 text-red-600" />
+                {t("product_advisor_search_cta")}
+              </button>
+            ) : null}
             <div className="flex flex-wrap items-center gap-4">
             <div className="bg-white flex  gap-4 items-center text-xs z-50 border rounded-full  px-3 h-10">
               {/* <span>{t("sortBy")}:</span> */}
@@ -428,6 +457,22 @@ const normalizePage = (payload, fallbackSize) => {
           )}
         </div>
       </div>
+
+      {advisorEnabled && advisorOpen ? (
+        <AuthModal
+          open={advisorOpen}
+          onClose={() => setAdvisorOpen(false)}
+          labelledBy="product-advisor-title"
+          maxWidth="max-w-[560px]"
+        >
+          <div className="px-4 pb-5 pt-12 sm:px-6 sm:pb-6">
+            <ProductAdvisor
+              embedded
+              onSelection={handleAdvisorSelection}
+            />
+          </div>
+        </AuthModal>
+      ) : null}
     </div>
   );
 }
