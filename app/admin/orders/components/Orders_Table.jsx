@@ -226,9 +226,7 @@ export default function Orders_Table({ mode = "admin", userId }) {
           </span>
         </div>
 
-        {mode === "admin" &&
-        order.state !== "CANCELLED" &&
-        order.state !== "DELIVERED" ? (
+        {mode === "admin" && order.state !== "CANCELLED" ? (
           <div className="mt-3 flex justify-end border-t border-[var(--admin-border-subtle)] pt-3">
             <button
               type="button"

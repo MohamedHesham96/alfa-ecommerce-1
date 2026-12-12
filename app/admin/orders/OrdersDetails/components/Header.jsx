@@ -200,7 +200,6 @@ export default function Orders_Details({ orderId, orderType }) {
           ) : null}
 
           {selectedOrderState !== "CANCELLED" &&
-          selectedOrderState !== "DELIVERED" &&
           selectedOrderState !== "REFUNDED" &&
           orderType === "orders" ? (
             <button

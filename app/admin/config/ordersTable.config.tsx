@@ -417,7 +417,7 @@ export function createOrderColumns({
       },
       cell: ({ row }) => {
         const order = row.original;
-        if (order.state === "CANCELLED" || order.state === "DELIVERED") {
+        if (order.state === "CANCELLED") {
           return null;
         }
         return (
