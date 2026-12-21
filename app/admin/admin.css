@@ -2011,6 +2011,32 @@ html[dir="rtl"] .admin-drawer {
   height: 105px;
 }
 
+/* Large writing mode for a single description opened from the form. */
+.admin-modal-overlay.product-description-editor-overlay {
+  z-index: 70;
+}
+
+.product-description-editor-textarea {
+  min-height: min(58vh, 560px);
+  min-height: min(58dvh, 560px);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+@media (max-height: 600px) {
+  .product-description-editor-textarea {
+    min-height: min(40vh, 320px);
+    min-height: min(40dvh, 320px);
+  }
+}
+
+.product-description-expand-btn {
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  padding-inline: 0;
+}
+
 /* Contents often holds long text, so it gets a wide, tall editor too. */
 .product-contents-field .admin-textarea {
   height: 45px;

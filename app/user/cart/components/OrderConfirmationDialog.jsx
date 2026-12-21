@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import { FiShield, FiX } from "react-icons/fi";
 
 import { useLanguage } from "../../../../context/LanguageContext";
+import { useAppConfig } from "../../../../context/AppConfigContext";
 
 function SummaryRow({ label, value }) {
   return (
@@ -28,6 +29,7 @@ export default function OrderConfirmationDialog({
   total,
 }) {
   const { t } = useLanguage();
+  const pickupEnabled = useAppConfig("pickup.enabled", false);
   const confirmButtonRef = useRef(null);
   const onCloseRef = useRef(onClose);
 
@@ -102,7 +104,9 @@ export default function OrderConfirmationDialog({
 
         <div className="space-y-3 px-5 py-4 text-sm">
           <SummaryRow label={t("order_items_count")} value={itemCount} />
-          <SummaryRow label={t("order_fulfillment")} value={fulfillmentLabel} />
+          {pickupEnabled ? (
+            <SummaryRow label={t("order_fulfillment")} value={fulfillmentLabel} />
+          ) : null}
           <SummaryRow label={addressLabel} value={address} />
           <SummaryRow
             label={t("payment_method")}

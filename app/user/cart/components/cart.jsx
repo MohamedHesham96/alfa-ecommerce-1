@@ -86,6 +86,7 @@ export default function Cart({ setShowSignIn }) {
   const [loading, setLoading] = useState(true);
   const navigate = useRouter();
   const [paymentMethod, setPaymentMethod] = useState();
+  const [paymentMethodError, setPaymentMethodError] = useState(false);
   const instapayEnabled = useAppConfig("payments.instapay.enabled", true);
   const bankTransferEnabled = useAppConfig(
     "payments.bankTransfer.enabled",
@@ -541,7 +542,7 @@ export default function Cart({ setShowSignIn }) {
       if (userId) {
         if (items.length != 0) {
           if (!paymentMethod) {
-            toast.error(t("selectPaymentMethod"));
+            setPaymentMethodError(true);
             return;
           }
           if (isPickupSelected && !pickupPlaceId) {
@@ -607,7 +608,7 @@ export default function Cart({ setShowSignIn }) {
       return;
     }
     if (!paymentMethod) {
-      toast.error(t("selectPaymentMethod"));
+      setPaymentMethodError(true);
       return;
     }
     if (isPickupSelected && !pickupPlaceId) {
@@ -853,30 +854,38 @@ export default function Cart({ setShowSignIn }) {
                   )
               }
 
-              <div className="flex justify-between items-center mb-5">
-                <span className="">{t("payment_method")}</span>
+              <div className="mb-5">
+                <div className="flex justify-between items-center">
+                  <span className="">{t("payment_method")}</span>
 
-                <Select
-                  options={paymentMethodOptions}
-                  value={paymentMethod}
-                  onChange={(selectedOption) => {
-                    setPaymentMethod(selectedOption);
-                  }}
-                  required
-                  placeholder={t("select")}
-                  className="h-full w-[170px] rounded-2xl border"
-                  //  onMenuOpen={() => {}}
-                  isSearchable={false}
-                  styles={{
-                    control: (provided) => ({
-                      ...provided,
-                      border: "none",
-                      boxShadow: "none",
-                      background: "transparent",
-                      fontWeight: "600",
-                      height: "100%",
-                      width: "100%",
-                    }),
+                  <Select
+                    options={paymentMethodOptions}
+                    value={paymentMethod}
+                    onChange={(selectedOption) => {
+                      setPaymentMethod(selectedOption);
+                      setPaymentMethodError(false);
+                    }}
+                    required
+                    placeholder={t("select")}
+                    className="h-full w-[170px] rounded-2xl border"
+                    //  onMenuOpen={() => {}}
+                    isSearchable={false}
+                    aria-invalid={paymentMethodError}
+                    aria-describedby={
+                      paymentMethodError ? "payment-method-error" : undefined
+                    }
+                    styles={{
+                      control: (provided) => ({
+                        ...provided,
+                        border: paymentMethodError
+                          ? "1px solid #dc2626"
+                          : "none",
+                        boxShadow: "none",
+                        background: "transparent",
+                        fontWeight: "600",
+                        height: "100%",
+                        width: "100%",
+                      }),
                     option: (provided) => ({
                       ...provided,
                       // backgroundColor: '#b91c1c',
@@ -906,6 +915,16 @@ export default function Cart({ setShowSignIn }) {
                     }),
                   }}
                 />
+                </div>
+                {paymentMethodError ? (
+                  <p
+                    id="payment-method-error"
+                    role="alert"
+                    className="mt-1 text-end text-xs font-semibold text-red-600"
+                  >
+                    {t("selectPaymentMethod")}
+                  </p>
+                ) : null}
               </div>
 
               <BankTransferDetails

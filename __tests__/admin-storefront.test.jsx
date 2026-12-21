@@ -124,6 +124,26 @@ describe("ADMIN storefront access", () => {
     expect(screen.queryByText(/not authorized/i)).not.toBeInTheDocument();
   });
 
+  it("renders the home intro content after the homepage sections and before the footer", async () => {
+    render(
+      <HomePageClient initialContact={{ whatsappURL: null }}>
+        <div data-testid="home-seo-intro">intro</div>
+      </HomePageClient>,
+    );
+
+    const homeContent = await screen.findByTestId("home-content");
+    const intro = screen.getByTestId("home-seo-intro");
+    const footer = screen.getByTestId("store-footer");
+
+    expect(
+      homeContent.compareDocumentPosition(intro) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      intro.compareDocumentPosition(footer) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it("shows a friendly notice instead of customer account content", async () => {
     setAdminSession();
 

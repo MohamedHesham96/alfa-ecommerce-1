@@ -2,18 +2,20 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MdCancel } from "react-icons/md";
-import { FiArrowLeft, FiArrowRight, FiCalendar } from "react-icons/fi";
+import { FiArrowLeft, FiArrowRight, FiCalendar, FiDownload } from "react-icons/fi";
 import { FaBox, FaCheck, FaTruck } from "react-icons/fa";
 import { TfiTimer } from "react-icons/tfi";
 import { GiMoneyStack } from "react-icons/gi";
 
 import { useLanguage } from "../../../../../context/LanguageContext";
+import { useAppConfig } from "../../../../../context/AppConfigContext";
 import { postRequest } from "../../../../../utils/requestsUtils.js";
 import { useOrderDetailsContext } from "../../../../../context/orderDetailsContext.jsx";
 import StatusBadge from "../../../components/ui/StatusBadge";
 
 export default function Orders_Details({ orderId, orderType }) {
   const { t, locale } = useLanguage();
+  const pickupEnabled = useAppConfig("pickup.enabled", false);
   const { selectedOrderCode, selectedOrderDate, selectedOrderState } =
     useOrderDetailsContext();
   const { setSelectedOrderState, refreshOrderHistory } =
@@ -111,6 +113,12 @@ export default function Orders_Details({ orderId, orderType }) {
 
   const money = (value) =>
     `${Number(value ?? 0).toLocaleString("en-US")} ${t("currency")}`;
+  const invoiceUrl = orderSummary?.invoiceUrl;
+  const canDownloadInvoice =
+    orderType === "orders" &&
+    selectedOrderState === "DELIVERED" &&
+    Boolean(invoiceUrl);
+
   const discount = Number(orderSummary?.discount ?? 0);
   const summaryCells = [
     {
@@ -142,13 +150,21 @@ export default function Orders_Details({ orderId, orderType }) {
       label: t("payment_method"),
       value: orderSummary?.paymentMethod ? t(orderSummary.paymentMethod) : null,
     },
-    {
-      key: "fulfillment",
-      label: t("fulfillment_type"),
-      value: orderSummary?.fulfillmentType
-        ? t(orderSummary.fulfillmentType === "PICKUP" ? "pickup" : "delivery")
-        : null,
-    },
+    ...(pickupEnabled
+      ? [
+          {
+            key: "fulfillment",
+            label: t("fulfillment_type"),
+            value: orderSummary?.fulfillmentType
+              ? t(
+                  orderSummary.fulfillmentType === "PICKUP"
+                    ? "pickup"
+                    : "delivery",
+                )
+              : null,
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -199,6 +215,18 @@ export default function Orders_Details({ orderId, orderType }) {
             </StatusBadge>
           ) : null}
 
+          {canDownloadInvoice ? (
+            <a
+              href={invoiceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="admin-btn admin-btn-secondary admin-btn-sm"
+            >
+              <FiDownload className="text-base" aria-hidden="true" />
+              {t("download_invoice")}
+            </a>
+          ) : null}
+
           {selectedOrderState !== "CANCELLED" &&
           selectedOrderState !== "REFUNDED" &&
           orderType === "orders" ? (
@@ -214,7 +242,11 @@ export default function Orders_Details({ orderId, orderType }) {
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-px border-y border-[var(--admin-border-subtle)] bg-[var(--admin-border-subtle)] sm:grid-cols-3 lg:grid-cols-6">
+      <dl
+        className={`grid grid-cols-2 gap-px border-y border-[var(--admin-border-subtle)] bg-[var(--admin-border-subtle)] sm:grid-cols-3 ${
+          pickupEnabled ? "lg:grid-cols-6" : "lg:grid-cols-5"
+        }`}
+      >
         {summaryCells.map((cell) => (
           <div key={cell.key} className="min-w-0 bg-[var(--admin-surface)] px-4 py-2">
             <dt className="truncate text-[10.5px] font-semibold text-[var(--admin-muted)]">

@@ -82,6 +82,10 @@ export default function Orders_Details({ orderId, orderType }) {
     locale === "ar"
       ? orderUser.governorate?.nameAr
       : orderUser.governorate?.nameEn || orderUser.governorate?.nameAr;
+  const areaName =
+    locale === "ar"
+      ? orderUser.area?.nameAr || orderUser.area?.nameEn
+      : orderUser.area?.nameEn || orderUser.area?.nameAr;
 
   return (
     <aside className="min-w-0 w-full">
@@ -141,6 +145,19 @@ export default function Orders_Details({ orderId, orderType }) {
                 </p>
               </div>
             </div>
+            {areaName ? (
+              <div className="flex items-center gap-2">
+                <span className="admin-stat-icon !h-8 !w-8 admin-tone-gray">
+                  <FiMapPin />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[10.5px] text-[var(--admin-muted)]">{t("area")}</p>
+                  <p className="truncate text-[13px] font-semibold text-[var(--admin-ink)]">
+                    {areaName}
+                  </p>
+                </div>
+              </div>
+            ) : null}
           </div>
 
           {fulfillmentType === "PICKUP" ? (

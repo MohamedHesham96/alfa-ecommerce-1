@@ -39,12 +39,12 @@ export default function HomePageClient({
       <div className="w-full">
         <Header />
         <main className="mx-auto w-full min-w-0 max-w-[1500px] overflow-x-clip pb-20 sm:pb-0">
-          {children}
           <HomePage
             initialSliderImages={initialSliderImages}
             initialCategories={initialCategories}
             initialOffers={initialOffers}
           />
+          {children}
         </main>
 
         {contact?.whatsappURL ? (

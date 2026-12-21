@@ -236,7 +236,7 @@ export default function AreaForm({ area, onClose }) {
             <input
               id="area-shipping-cost"
               type="number"
-              className="admin-input pe-16"
+              className="admin-input ps-12"
               value={form.shippingCost}
               min="0"
               step="0.01"
@@ -245,7 +245,7 @@ export default function AreaForm({ area, onClose }) {
               }
               required
             />
-            <span className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-xs font-semibold text-[var(--admin-muted)]">
+            <span className="pointer-events-none absolute inset-y-0 start-3 flex items-center text-xs font-semibold text-[var(--admin-muted)]">
               {t("currency")}
             </span>
           </div>

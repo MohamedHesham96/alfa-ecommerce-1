@@ -1,21 +1,19 @@
 "use client";
 import { useLanguage } from "../../../context/LanguageContext";
 import { useFeature } from "../../../context/AppConfigContext";
-import { IoMdSearch } from "react-icons/io";
 import { MdLanguage, MdOutlineShoppingCart } from "react-icons/md";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
-import { getRequest, postRequest, deleteRequest } from "../../../utils/requestsUtils";
+import { getRequest, postRequest, deleteRequest, logoutRequest } from "../../../utils/requestsUtils";
 import { decodeSearchInput } from "../../../utils/functions";
 import { isAdminSession, useAuthRole } from "../../../utils/authRole";
 import { toast } from "react-toastify";
 import { useRefresh } from "../../../context/refreshContext";
 import { useMenuOpen } from "../../../context/MenuOpenContext";
-import { FiHeart } from "react-icons/fi";
-import { PiArrowUUpLeft, PiListBold, PiPackage, PiUser } from "react-icons/pi";
+import { PiListBold, PiMagnifyingGlassBold, PiPackage, PiUser } from "react-icons/pi";
 import CartDrawer from "./CartDrawer";
 import HeaderAccountChip from "./HeaderAccountChip";
 import AuthModal from "../../components/auth/AuthModal";
@@ -40,7 +38,7 @@ function CustomerBarLink({ href, icon, label }) {
     <Link
       href={href}
       prefetch={false}
-      className="group inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-sm font-semibold text-white ring-1 ring-white/15 transition duration-200 hover:-translate-y-0.5 hover:bg-white hover:text-[#a11f33] hover:shadow-lg hover:shadow-[#0d0625]/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
+      className="group inline-flex items-center gap-1.5 rounded-full px-2.5 py-2 text-[13px] font-semibold text-white/85 transition duration-200 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
     >
       <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-white transition-colors duration-200 group-hover:bg-[#d63b4d]">
         {icon}
@@ -75,6 +73,14 @@ export default function Header() {
     ready: roleReady,
     hasSession,
   } = useAuthRole();
+
+  const handleLogout = async () => {
+    try {
+      await logoutRequest();
+    } finally {
+      navigate.replace("/");
+    }
+  };
 
   const closeAuthModal = () => {
     setOpenForm(false);
@@ -321,7 +327,7 @@ export default function Header() {
 
   return (
     <header className="bg-[#0d0625] pt-[env(safe-area-inset-top)]">
-      <div className="md:flex xs:hidden gap-2 flex-wrap gap-y-1 items-center text-white p-2 text-xs w-full justify-between">
+      <div className="md:flex xs:hidden gap-2 flex-wrap gap-y-1 items-center text-white px-2 py-1 text-xs w-full justify-between">
         <div className="flex flex-wrap justify-start items-center gap-2">
           <Link
             href={"/user/about"}
@@ -396,12 +402,12 @@ export default function Header() {
       <hr
         className="h-px border-0 bg-gray-600"
       />
-      <div className="w-full  flex items-center  p-5  justify-between flex-wrap gap-y-3 min-w-0 ">
+      <div className="w-full flex items-center px-5 py-2.5 justify-between flex-wrap gap-y-2 min-w-0 lg:gap-3">
         <button onClick={toggleMenu} aria-label={t("open_menu")} className="text-white text-3xl xs:block lg:hidden">
           <PiListBold />
         </button>
-        <div className="flex justify-center items-center min-w-0">
-          <Link prefetch={false} href="/" className="flex justify-center items-center ">
+        <div className="flex min-w-0 items-center gap-3 lg:flex-1">
+          <Link prefetch={false} href="/" className="flex shrink-0 justify-center items-center ">
 
             <span className="relative w-12 h-12 ">
               <Image
@@ -420,47 +426,89 @@ export default function Header() {
             </div>
 
           </Link>
-        </div>
 
-        <div
-          className="lg:flex xs:hidden items-center bg-white justify-start border-2 w-[50%] max-w-[560px] min-w-0 bg-none h-10  rounded-full"
-
-        >
-          <button
-            className="text-white h-full border-2 rounded-full text-2xl bg-[#e14a5c] p-1 "
-            aria-label={t("search")}
-            onClick={() => {
-              searchInput
-                ? navigate.push("/user/search/" + encodeURIComponent(searchInput))
-                : navigate.push("/");
-            }}
+          <div
+            className="lg:flex xs:hidden items-center justify-start overflow-hidden border border-white/25 bg-white/15 shadow-[0_8px_24px_-16px_rgba(0,0,0,0.65)] backdrop-blur-md min-w-0 flex-1 max-w-[760px] h-[50px] rounded-full p-0 transition-colors focus-within:border-[#E76E7D]/70 focus-within:bg-white/20 focus-within:shadow-[0_0_0_3px_rgba(231,110,125,0.18)]"
           >
-            <IoMdSearch />
-          </button>
-          <input
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
+            <button
+              className="flex h-full w-14 shrink-0 items-center justify-center border-e border-white/15 bg-[radial-gradient(circle_at_30%_25%,#ff8b98_0%,#d63b4d_48%,#a91d35_100%)] text-white transition duration-200 hover:brightness-110 active:brightness-95 focus:outline-none focus-visible:brightness-110 lg:w-16"
+              aria-label={t("search")}
+              onClick={() => {
                 searchInput
                   ? navigate.push("/user/search/" + encodeURIComponent(searchInput))
                   : navigate.push("/");
-              }
-            }}
-            placeholder={t("search") + "..."}
-            type="search"
-            enterKeyHint="search"
-            className="w-full h-full text-base bg-none font-semibold outline-none rounded-e-full placeholder:text-sm  flex items-center p-1 "
-          />
+              }}
+            >
+              <PiMagnifyingGlassBold
+                className="h-6 w-6 drop-shadow-[0_1px_2px_rgba(0,0,0,0.25)] lg:h-7 lg:w-7"
+                aria-hidden="true"
+              />
+            </button>
+            <input
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  searchInput
+                    ? navigate.push("/user/search/" + encodeURIComponent(searchInput))
+                    : navigate.push("/");
+                }
+              }}
+              placeholder={t("search_placeholder")}
+              type="search"
+              enterKeyHint="search"
+              className="h-full min-w-0 flex-1 bg-transparent px-4 text-sm font-medium text-white outline-none placeholder:text-sm placeholder:text-white/75 lg:text-[15px]"
+            />
+          </div>
         </div>
 
-        <div className="flex items-center lg:gap-5 xs:gap-1 ">
-          <div className="flex items-center   cursor-pointer ">
-
+        <div className="flex items-center gap-1 text-white lg:h-[50px] lg:gap-0 lg:rounded-full lg:border lg:border-white/10 lg:bg-white/5 lg:p-1 lg:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.45)]">
+          <div className="hidden min-w-0 lg:flex">
+            <HeaderAccountChip
+              isAdmin={isAdmin}
+              hasSession={hasSession}
+              username={username}
+              wishlistEnabled={wishlistEnabled}
+              addressLabel={defaultAddressDetails}
+              addressMeta={defaultAddressGovernorate}
+              addressTitle={defaultAddressTitle}
+              onLogout={handleLogout}
+              onClick={() => {
+                if (isAdmin) {
+                  navigate.push("/admin/Dashboard");
+                } else if (userId) {
+                  navigate.push("/user/profile");
+                } else {
+                  setShowSignUp(false);
+                  setShowSignIn(true);
+                  setOpenForm(true);
+                }
+              }}
+            />
           </div>
 
-          <div className="flex items-center gap-1 text-white lg:gap-3">
+          <span
+            className="hidden h-7 w-px shrink-0 bg-white/15 lg:block"
+            aria-hidden="true"
+          />
+
+          <div className="flex items-center gap-1 text-white lg:gap-1">
+            {!isAdmin && userId ? (
+              <>
+                <nav className="hidden items-center lg:flex">
+                  <CustomerBarLink
+                    href="/user/ordershistory"
+                    icon={<PiPackage className="h-4 w-4" />}
+                    label={t("orders")}
+                  />
+                </nav>
+                <span
+                  className="hidden h-7 w-px shrink-0 bg-white/15 lg:block"
+                  aria-hidden="true"
+                />
+              </>
+            ) : null}
             <button
               type="button"
               aria-label={t("change_language")}
@@ -470,10 +518,22 @@ export default function Header() {
                 setLocale(newLocale);
                 changeLanguage(newLocale);
               }}
-              className="flex h-9 w-9 items-center justify-center rounded-full text-white/90 transition-colors duration-200 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              className="group flex h-9 w-9 shrink-0 items-center justify-center gap-1 rounded-full px-0 text-white/90 transition-colors duration-200 hover:bg-white/10 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 lg:h-10 lg:w-auto lg:px-1.5"
             >
-              <MdLanguage className="h-6 w-6" aria-hidden="true" />
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-colors duration-200 group-hover:bg-[#d63b4d]">
+                <MdLanguage className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <span
+                className="hidden pe-1 text-[11px] font-bold uppercase tracking-wide text-white/75 lg:inline"
+                dir="ltr"
+              >
+                {locale === "ar" ? "AR" : "EN"}
+              </span>
             </button>
+            <span
+              className="hidden h-7 w-px shrink-0 bg-white/15 lg:block"
+              aria-hidden="true"
+            />
             <button
               type="button"
               onClick={() => {
@@ -490,10 +550,10 @@ export default function Header() {
                   : `${t("cart")}: ${cartCountLabel} - ${formattedNetTotal}`
               }
               title={isAdmin ? t("adminActionUnavailable") : undefined}
-              className={`group hidden items-center gap-2 rounded-full border border-white/10 bg-white/5 p-1.5 text-start transition duration-200 lg:flex ${
+              className={`group hidden items-center gap-2 rounded-full py-0 ps-1 pe-2 text-start transition duration-200 lg:flex ${
                 isAdmin
                   ? "cursor-not-allowed opacity-60"
-                  : "cursor-pointer hover:border-white/20 hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                  : "cursor-pointer hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
               }`}
             >
               <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 transition-colors duration-200 group-hover:bg-white/15">
@@ -516,7 +576,6 @@ export default function Header() {
                 </span>
               </span>
             </button>
-           
 
             <button
               type="button"
@@ -544,90 +603,40 @@ export default function Header() {
                 <PiUser className="w-full h-full" aria-hidden="true" />
               </span>
             </button>
-
           </div>
         </div>
       </div>
-      <div className="relative w-full overflow-hidden bg-gradient-to-l from-[#b8243b] via-[#d63b4d] to-[#e14a5c] shadow-[0_12px_30px_-18px_rgba(13,6,37,0.85)]">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(120%_180%_at_50%_-45%,rgba(255,255,255,0.42),transparent_58%)]" />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/30" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[#0d0625]/15" />
-
-        <div className="relative mx-auto hidden w-full items-center justify-between gap-4 px-6 py-2.5 lg:flex">
-          <nav className="flex items-center gap-1.5">
-            {wishlistEnabled && !isAdmin ? (
-              <CustomerBarLink
-                href="/user/wishlist"
-                icon={<FiHeart className="h-4 w-4" />}
-                label={t("wishlist")}
-              />
-            ) : null}
-            {!isAdmin && userId ? (
-              <>
-                <CustomerBarLink
-                  href="/user/ordershistory"
-                  icon={<PiPackage className="h-4 w-4" />}
-                  label={t("orders")}
-                />
-                <CustomerBarLink
-                  href="/user/returnorders"
-                  icon={<PiArrowUUpLeft className="h-4 w-4" />}
-                  label={t("returns")}
-                />
-              </>
-            ) : null}
-          </nav>
-
-          <HeaderAccountChip
-            isAdmin={isAdmin}
-            hasSession={hasSession}
-            username={username}
-            addressLabel={defaultAddressDetails}
-            addressMeta={defaultAddressGovernorate}
-            addressTitle={defaultAddressTitle}
-            onClick={() => {
-              if (isAdmin) {
-                navigate.push("/admin/Dashboard");
-              } else if (userId) {
-                navigate.push("/user/profile");
-              } else {
-                setShowSignUp(false);
-                setShowSignIn(true);
-                setOpenForm(true);
-              }
-            }}
+      <div className="relative mx-6 mb-3 flex h-10 items-center justify-start overflow-hidden rounded-full border border-white/25 bg-white/15 p-0 shadow-[0_8px_24px_-16px_rgba(0,0,0,0.65)] backdrop-blur-md transition-colors focus-within:border-[#E76E7D]/70 focus-within:bg-white/20 focus-within:shadow-[0_0_0_3px_rgba(231,110,125,0.18)] lg:hidden">
+        <button
+          className="flex h-full w-14 shrink-0 items-center justify-center border-e border-white/15 bg-[radial-gradient(circle_at_30%_25%,#ff8b98_0%,#d63b4d_48%,#a91d35_100%)] text-white transition duration-200 hover:brightness-110 active:brightness-95 focus:outline-none focus-visible:brightness-110"
+          aria-label={t("search")}
+          onClick={() => {
+            searchInput
+              ? navigate.push("/user/search/" + encodeURIComponent(searchInput))
+              : navigate.push("/");
+          }}
+        >
+          <PiMagnifyingGlassBold
+            className="h-6 w-6 drop-shadow-[0_1px_2px_rgba(0,0,0,0.25)]"
+            aria-hidden="true"
           />
-        </div>
-
-        <div className="relative mx-6 my-3 flex h-10 items-center justify-start rounded-full border-2 border-white bg-white lg:hidden">
-          <button
-            className="text-white h-full border-2 rounded-full text-2xl bg-[#e14a5c] p-1 "
-            aria-label={t("search")}
-            onClick={() => {
+        </button>
+        <input
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
               searchInput
                 ? navigate.push("/user/search/" + encodeURIComponent(searchInput))
                 : navigate.push("/");
-            }}
-          >
-            <IoMdSearch />
-          </button>
-          <input
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                searchInput
-                  ? navigate.push("/user/search/" + encodeURIComponent(searchInput))
-                  : navigate.push("/");
-              }
-            }}
-            placeholder={t("search") + "..."}
-            type="search"
-            enterKeyHint="search"
-            className="w-full h-full text-base bg-none font-semibold outline-none rounded-e-full placeholder:text-sm  flex items-center p-1 "
-          />
-        </div>
+            }
+          }}
+          placeholder={t("search_placeholder")}
+          type="search"
+          enterKeyHint="search"
+          className="h-full min-w-0 flex-1 bg-transparent px-4 text-sm font-medium text-white outline-none placeholder:text-sm placeholder:text-white/75"
+        />
       </div>
 
       <AuthModal

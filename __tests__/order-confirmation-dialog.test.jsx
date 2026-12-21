@@ -1,5 +1,12 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 
+let mockPickupEnabled = false;
+
+jest.mock("../context/AppConfigContext", () => ({
+  useAppConfig: (key, fallback) =>
+    key === "pickup.enabled" ? mockPickupEnabled : fallback,
+}));
+
 import OrderConfirmationDialog from "../app/user/cart/components/OrderConfirmationDialog";
 import { LanguageProvider } from "../context/LanguageContext";
 
@@ -28,6 +35,10 @@ function renderDialog(overrides = {}) {
 }
 
 describe("order confirmation dialog", () => {
+  beforeEach(() => {
+    mockPickupEnabled = false;
+  });
+
   it("asks for confirmation and shows the order summary", () => {
     renderDialog();
 
@@ -55,5 +66,19 @@ describe("order confirmation dialog", () => {
 
     expect(onClose).toHaveBeenCalledTimes(2);
     expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it("hides the fulfillment method when pickup is disabled", () => {
+    renderDialog();
+
+    expect(screen.queryByText("طريقة الاستلام")).not.toBeInTheDocument();
+  });
+
+  it("shows the fulfillment method when pickup is enabled", () => {
+    mockPickupEnabled = true;
+    renderDialog();
+
+    expect(screen.getByText("طريقة الاستلام")).toBeInTheDocument();
+    expect(screen.getByText("التوصيل")).toBeInTheDocument();
   });
 });

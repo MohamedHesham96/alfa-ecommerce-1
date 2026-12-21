@@ -64,6 +64,9 @@ describe("return orders history", () => {
     const card = screen.getByText("RO-2026-000012").closest("article");
     expect(within(card).getByText("شاشة سامسونج")).toBeInTheDocument();
     expect(within(card).getByText("قيد الإنتظار")).toBeInTheDocument();
+    expect(
+      within(card).getByRole("button", { name: "تفصيل المرتجع" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("قيمة الاسترداد")).toBeInTheDocument();
     expect(screen.getAllByText(/950/).length).toBeGreaterThan(0);
     expect(screen.getByText(/عيب في التصنيع/)).toBeInTheDocument();

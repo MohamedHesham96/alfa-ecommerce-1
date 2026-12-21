@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { MdBlock, MdCancel } from "react-icons/md";
+import { MdBlock, MdCancel, MdOpenInFull } from "react-icons/md";
 import {
   IoCheckmarkCircleOutline,
   IoCloudUploadSharp,
@@ -25,6 +25,7 @@ import {
 } from "../../../../utils/requestsUtils.js";
 import { useRefresh } from "../../../../context/refreshContext.jsx";
 import { useIdContext } from "../../../../context/idContext.jsx";
+import AdminModal from "../../components/ui/AdminModal";
 
 const toDimensionNumber = (value) => {
   if (value === "" || value === null || value === undefined) return null;
@@ -137,6 +138,10 @@ export default function FormProduct({
   const [loading, setLoading] = useState(false);
   const [showImages, setShowImages] = useState(false);
   const [showProductData, setShowProductData] = useState(true);
+  const [descriptionEditor, setDescriptionEditor] = useState(null);
+  const descriptionModalRef = useRef(null);
+  const descriptionTriggerRef = useRef(null);
+  const restoreDescriptionFocusRef = useRef(false);
   const { t } = useLanguage();
   const itemDimensionsEnabled = useFeature("ITEM_DIMENSIONS_ENABLED");
 
@@ -238,6 +243,9 @@ export default function FormProduct({
     setEnabledFavorite(false);
     setEnabledActive(true);
     setEnabledAvailable(true);
+    restoreDescriptionFocusRef.current = false;
+    descriptionTriggerRef.current = null;
+    setDescriptionEditor(null);
   }, [revokeImageUrls]);
 
   const fields = {
@@ -458,6 +466,78 @@ export default function FormProduct({
   const update = (key, value) =>
     setProduct((prev) => ({ ...prev, [key]: value }));
 
+  const openDescriptionEditor = (field, language, dir, triggerEl) => {
+    descriptionTriggerRef.current = triggerEl || null;
+    restoreDescriptionFocusRef.current = false;
+    setDescriptionEditor({
+      field,
+      language,
+      dir,
+      value: normalizeDescription(product[field]),
+    });
+  };
+
+  const closeDescriptionEditor = () => {
+    restoreDescriptionFocusRef.current = true;
+    setDescriptionEditor(null);
+  };
+
+  const saveDescriptionEditor = () => {
+    if (!descriptionEditor) return;
+    update(descriptionEditor.field, descriptionEditor.value);
+    restoreDescriptionFocusRef.current = true;
+    setDescriptionEditor(null);
+  };
+
+  useEffect(() => {
+    if (!descriptionEditor) {
+      if (restoreDescriptionFocusRef.current) {
+        restoreDescriptionFocusRef.current = false;
+        descriptionTriggerRef.current?.focus?.();
+        descriptionTriggerRef.current = null;
+      }
+      return;
+    }
+
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeDescriptionEditor();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        if (e.nativeEvent?.isComposing) return;
+        e.preventDefault();
+        saveDescriptionEditor();
+        return;
+      }
+      if (e.key === "Tab") {
+        const dialog = descriptionModalRef.current?.querySelector(
+          '[role="dialog"]',
+        );
+        if (!dialog) return;
+        const focusables = Array.from(
+          dialog.querySelectorAll(
+            'textarea, button, [href], input, select, [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter((el) => !el.disabled);
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [descriptionEditor]);
+
   return (
     <div id="add-product-form">
       {loading && (
@@ -473,6 +553,7 @@ export default function FormProduct({
 
       <div
         className={`admin-drawer-overlay ${isFormOpen ? "flex" : "hidden"}`}
+        inert={descriptionEditor ? true : undefined}
       >
         <form
           className="admin-drawer product-drawer"
@@ -906,13 +987,31 @@ export default function FormProduct({
                         </div>
                         <div className="product-form-grid-basic product-form-grid-descriptions">
                           <div className="admin-field">
-                            <label
-                              className="admin-label"
-                              htmlFor="product-description-en"
-                            >
-                              {t("description")} [EN]
-                              <span className="admin-label-required">*</span>
-                            </label>
+                            <div className="flex items-center justify-between gap-2">
+                              <label
+                                className="admin-label"
+                                htmlFor="product-description-en"
+                              >
+                                {t("description")} [EN]
+                                <span className="admin-label-required">*</span>
+                              </label>
+                              <button
+                                type="button"
+                                onClick={(e) =>
+                                  openDescriptionEditor(
+                                    "descriptionEn",
+                                    "EN",
+                                    "ltr",
+                                    e.currentTarget,
+                                  )
+                                }
+                                className="admin-btn admin-btn-secondary admin-btn-xs product-description-expand-btn"
+                                aria-label={`${t("expand_description")} [EN]`}
+                                title={`${t("expand_description")} [EN]`}
+                              >
+                                <MdOpenInFull className="text-[13px]" />
+                              </button>
+                            </div>
                             <textarea
                               id="product-description-en"
                               required
@@ -925,13 +1024,31 @@ export default function FormProduct({
                             />
                           </div>
                           <div className="admin-field">
-                            <label
-                              className="admin-label"
-                              htmlFor="product-description-ar"
-                            >
-                              {t("description")} [AR]
-                              <span className="admin-label-required">*</span>
-                            </label>
+                            <div className="flex items-center justify-between gap-2">
+                              <label
+                                className="admin-label"
+                                htmlFor="product-description-ar"
+                              >
+                                {t("description")} [AR]
+                                <span className="admin-label-required">*</span>
+                              </label>
+                              <button
+                                type="button"
+                                onClick={(e) =>
+                                  openDescriptionEditor(
+                                    "descriptionAr",
+                                    "AR",
+                                    "rtl",
+                                    e.currentTarget,
+                                  )
+                                }
+                                className="admin-btn admin-btn-secondary admin-btn-xs product-description-expand-btn"
+                                aria-label={`${t("expand_description")} [AR]`}
+                                title={`${t("expand_description")} [AR]`}
+                              >
+                                <MdOpenInFull className="text-[13px]" />
+                              </button>
+                            </div>
                             <textarea
                               id="product-description-ar"
                               required
@@ -1061,6 +1178,51 @@ export default function FormProduct({
           </div>
         </form>
       </div>
+
+      {descriptionEditor ? (
+        <div ref={descriptionModalRef}>
+          <AdminModal
+            open
+            onClose={closeDescriptionEditor}
+            title={`${t("description")} [${descriptionEditor.language}]`}
+            description={t("description_editor_hint")}
+            size="full"
+            className="product-description-editor-overlay"
+            closeLabel={t("close")}
+            footer={
+              <>
+                <button
+                  type="button"
+                  onClick={closeDescriptionEditor}
+                  className="admin-btn admin-btn-secondary"
+                >
+                  {t("cancel")}
+                </button>
+                <button
+                  type="button"
+                  onClick={saveDescriptionEditor}
+                  className="admin-btn admin-btn-primary"
+                >
+                  {t("save")}
+                </button>
+              </>
+            }
+          >
+            <textarea
+              autoFocus
+              value={descriptionEditor.value}
+              onChange={(e) =>
+                setDescriptionEditor((prev) =>
+                  prev ? { ...prev, value: e.target.value } : prev,
+                )
+              }
+              dir={descriptionEditor.dir}
+              aria-label={`${t("description")} [${descriptionEditor.language}]`}
+              className="admin-textarea product-description-editor-textarea"
+            />
+          </AdminModal>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -27,6 +27,7 @@ export default function OrdersItems({ orderId, orderType }) {
   const { setSelectedOrderCode } = useOrderDetailsContext();
   const { setSelectedOrderDate } = useOrderDetailsContext();
   const { setOrderSummary } = useOrderDetailsContext();
+  const { historyRefreshKey } = useOrderDetailsContext();
 
   const orderItem = useCallback(async () => {
     try {
@@ -55,6 +56,7 @@ export default function OrdersItems({ orderId, orderType }) {
           Number(resData.total ?? 0) + Number(resData.shippingCost ?? 0),
         paymentMethod: resData.paymentMethod,
         fulfillmentType: resData.fulfillmentType || "DELIVERY",
+        invoiceUrl: resData.invoiceUrl || "",
       });
       setReasonMessage(resData.reasonMessage);
       setItemPrice(orderType === "orders" ? "" : resData.unitPrice);
@@ -76,7 +78,7 @@ export default function OrdersItems({ orderId, orderType }) {
 
   useEffect(() => {
     orderItem();
-  }, [orderItem]);
+  }, [orderItem, historyRefreshKey]);
 
   const columns = useMemo(
     () =>

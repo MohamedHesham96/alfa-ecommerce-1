@@ -457,7 +457,7 @@ export default function ReturnOrders() {
                     }
                     className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#E76E7D] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#CD4354] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CD4354]/40 lg:w-auto"
                   >
-                    {t("orderDetails")}
+                    {t("returnOrderDetails")}
                     <DetailsArrow aria-hidden="true" />
                   </button>
                 </div>

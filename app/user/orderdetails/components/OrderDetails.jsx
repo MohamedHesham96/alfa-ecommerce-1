@@ -6,12 +6,13 @@ import { useCallback, useEffect, useState } from "react";
 import { useIdContext } from "../../../../context/idContext";
 import { useRouter } from "next/navigation";
 import { FaBox, FaCheck, FaTruck } from "react-icons/fa";
+import { FiDownload } from "react-icons/fi";
 import { getThumbnailUrl } from "../../../../utils/functions";
 import { TfiTimer } from "react-icons/tfi";
 import ProductReturnForm from './ProductReturnForm'
 import OrderStatusTimeline from './OrderStatusTimeline'
 import { useLanguage } from "../../../../context/LanguageContext";
-import { useFeature } from "../../../../context/AppConfigContext";
+import { useAppConfig, useFeature } from "../../../../context/AppConfigContext";
 import BankTransferDetails from "../../components/BankTransferDetails";
 import InstapayPaymentCard from "../../components/InstapayPaymentCard";
 export default function OrderDetails({ orderId }) {
@@ -28,12 +29,14 @@ export default function OrderDetails({ orderId }) {
     totalOrder: "",
     paymentMethod: "",
     shippingCost: "",
+    address: "",
     fulfillmentType: "DELIVERY",
     pickupPlaceName: "",
     pickupPlaceDescription: "",
     pickupPlaceAddress: "",
     pickupPlacePhone: "",
     pickupPlaceWorkingHours: "",
+    invoiceUrl: "",
   });
   
   const [isOpenPopup, setOpenPopup] = useState(false);
@@ -43,6 +46,7 @@ export default function OrderDetails({ orderId }) {
   const orderCancellationEnabled = useFeature(
     "features.orderCancellation.enabled",
   );
+  const pickupEnabled = useAppConfig("pickup.enabled", false);
 
 
   const steps = [
@@ -76,12 +80,14 @@ export default function OrderDetails({ orderId }) {
         totalOrder: resData.netTotal,
         paymentMethod: resData.paymentMethod,
         shippingCost: resData.shippingCost,
+        address: resData.address || "",
         fulfillmentType: resData.fulfillmentType || "DELIVERY",
         pickupPlaceName: resData.pickupPlaceName || "",
         pickupPlaceDescription: resData.pickupPlaceDescription || "",
         pickupPlaceAddress: resData.pickupPlaceAddress || "",
         pickupPlacePhone: resData.pickupPlacePhone || "",
         pickupPlaceWorkingHours: resData.pickupPlaceWorkingHours || "",
+        invoiceUrl: resData.invoiceUrl || "",
       }));
     } catch {
       setLoadError(true);
@@ -557,16 +563,27 @@ export default function OrderDetails({ orderId }) {
               className="mb-5"
             />
 
-            <div className="flex justify-between items-center mb-5">
-              <span className="text-gray-600">{t("fulfillment_type")}</span>
-              <span className="font-semibold">
-                {t(
-                  orderSummary.fulfillmentType === "PICKUP"
-                    ? "pickup"
-                    : "delivery",
-                )}
-              </span>
-            </div>
+            {pickupEnabled ? (
+              <div className="flex justify-between items-center mb-5">
+                <span className="text-gray-600">{t("fulfillment_type")}</span>
+                <span className="font-semibold">
+                  {t(
+                    orderSummary.fulfillmentType === "PICKUP"
+                      ? "pickup"
+                      : "delivery",
+                  )}
+                </span>
+              </div>
+            ) : null}
+
+            {orderSummary.fulfillmentType === "DELIVERY" ? (
+              <div className="flex justify-between items-start gap-4 mb-5">
+                <span className="text-gray-600">{t("shipping_to")}</span>
+                <span className="font-semibold text-end max-w-[60%] break-words">
+                  {orderSummary.address || "—"}
+                </span>
+              </div>
+            ) : null}
 
             {orderSummary.fulfillmentType === "PICKUP" ? (
               <div className="mb-5 rounded-2xl border border-gray-200 bg-gray-50 p-4">
@@ -622,6 +639,17 @@ export default function OrderDetails({ orderId }) {
                   t("currency")}
               </span>
             </div>
+            {orderSummary.state === "DELIVERED" && orderSummary.invoiceUrl ? (
+              <a
+                href={orderSummary.invoiceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex w-full h-10 mt-7 items-center justify-center gap-2 rounded-full bg-[#e14a5c] text-sm font-semibold text-white hover:bg-red-600"
+              >
+                <FiDownload aria-hidden="true" />
+                {t("download_invoice")}
+              </a>
+            ) : null}
             {orderCancellationEnabled ? (
               <button
                 className={`w-full h-8  mt-7 rounded-full text-white ${orderSummary.state === "PENDING"
