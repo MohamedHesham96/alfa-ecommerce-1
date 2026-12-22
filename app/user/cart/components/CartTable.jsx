@@ -147,7 +147,7 @@ export default function CartTable({
 
                       <div className="flex items-center justify-between py-2">
                         <span className="text-sm text-gray-500">
-                          {t("subtotal")}
+                          {t("total")}
                         </span>
                         <span className="text-sm font-bold text-[#da643b]">
                           {formatPrice(subtotal)} {t("currency")}
@@ -170,37 +170,37 @@ export default function CartTable({
       <div className="xs:hidden md:flex items-start w-full min-w-0 h-[400px]  rounded-3xl bg-white">
         <table className="w-full min-w-[640px] h-auto">
           <thead className="text-center uppercase tracking-wide">
-            <tr className="h-20 border-b border-b-gray-200 border-gray-100">
+            <tr className="h-12 border-b border-b-gray-200 border-gray-100">
               <th className="w-12"></th>
-              <th className="px-5 text-start">{t("product")}</th>
-              <th className="px-5 text-start">{t("price")}</th>
-              <th className="px-5 text-start">{t("quantity")}</th>
-              <th className="px-5 text-end">{t("subtotal")}</th>
+              <th className="px-4 text-xs font-bold text-gray-500 text-start">{t("product")}</th>
+              <th className="px-4 text-xs font-bold text-gray-500 text-start">{t("price")}</th>
+              <th className="px-4 text-xs font-bold text-gray-500 text-start">{t("quantity")}</th>
+              <th className="px-4 text-xs font-bold text-gray-500 text-end">{t("total")}</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-gray-200 bg-white text-md ">
+          <tbody className="divide-y divide-gray-100 bg-white text-sm">
             {loading ? (
               [...Array(5)].map((_, index) => (
-                <tr key={`skeleton-${index}`}>
-                  <td className="py-5 ps-5">
+                <tr key={`skeleton-${index}`} className="h-[68px]">
+                  <td className="py-2 ps-4">
                     <div className="h-4 w-4 bg-gray-200 rounded animate-pulse"></div>
                   </td>
-                  <td className="py-5 px-5">
-                    <div className="flex items-center gap-4">
-                      <div className="h-20 w-20 shrink-0 bg-gray-100 rounded-xl animate-pulse"></div>
+                  <td className="py-2 px-4">
+                    <div className="flex items-center gap-3">
+                      <div className="h-12 w-12 shrink-0 bg-gray-100 rounded-lg animate-pulse"></div>
                       <div className="flex flex-col gap-2">
                         <div className="h-4 bg-gray-200 rounded-lg animate-pulse w-32"></div>
                         <div className="h-2 bg-gray-200 rounded-md animate-pulse w-20"></div>
                       </div>
                     </div>
                   </td>
-                  <td className="py-5 px-5">
+                  <td className="py-2 px-4">
                     <div className="h-4 bg-gray-200 rounded animate-pulse w-20"></div>
                   </td>
-                  <td className="py-5 px-5">
-                    <div className="h-9 w-28 bg-gray-100 rounded-full animate-pulse"></div>
+                  <td className="py-2 px-4">
+                    <div className="h-8 w-24 bg-gray-100 rounded-full animate-pulse"></div>
                   </td>
-                  <td className="py-5 px-5">
+                  <td className="py-2 px-4">
                     <div className="h-4 bg-gray-200 rounded animate-pulse w-16 ms-auto"></div>
                   </td>
                 </tr>
@@ -211,45 +211,43 @@ export default function CartTable({
                 return (
                   <tr
                     key={index}
-                    className="transition-colors hover:bg-gray-50/60 h-10 "
+                    className="h-[68px] transition-colors hover:bg-gray-50/60"
                   >
-                    <td className="py-5 ps-5">
+                    <td className="py-2 ps-4">
                       <button
                         onClick={() => {
                           onRemove(item.itemLineId, product.itemId);
                         }}
-                        className="shrink-0 -mt-1 text-2xl leading-none text-gray-400 transition-colors hover:text-red-500"
+                        className="shrink-0 text-xl leading-none text-gray-400 transition-colors hover:text-red-500"
                       >
                         ×
                       </button>
                     </td>
-                    <td className="py-5 px-5">
-                      <div className="flex items-center gap-4 cursor-pointer"
+                    <td className="py-2 px-4">
+                      <div className="flex items-center gap-3 cursor-pointer"
                       onClick={()=>{
                          navigate.push(`/user/productdetails/${product.nameEn}/${product.itemId}`);
                       }}
                       >
-                        <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gray-100">
+                        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-50">
                           <Image
                             alt=""
                             src={`${process.env.NEXT_PUBLIC_API_IMAGE_BASE_URL}${getThumbnailUrl(product.images[0]?.imageUrl)}`}
-                            width={80}
-                            height={80}
-                            className="h-full w-full object-fill"
+                            width={48}
+                            height={48}
+                            className="h-full w-full object-contain"
                           />
                         </div>
 
-                        <div>
-                          <h1 className="font-semibold text-sm text-gray-900">
-                            {locale === "ar"
-                              ? product.nameAr
-                              : product.nameEn}
-                          </h1>
-                        </div>
+                        <h1 className="line-clamp-1 max-w-[240px] font-semibold text-sm text-gray-900">
+                          {locale === "ar"
+                            ? product.nameAr
+                            : product.nameEn}
+                        </h1>
                       </div>
                     </td>
-                    <td className="py-5 px-5">
-                      <div className="flex flex-col gap-1">
+                    <td className="py-2 px-4">
+                      <div className="flex flex-col gap-0.5">
                         <span className="font-semibold text-gray-900">
                           {product.unitPrice
                             ? product.unitPrice.toLocaleString("en-US")
@@ -272,8 +270,8 @@ export default function CartTable({
                         )}
                       </div>
                     </td>
-                    <td className="">
-                      <div className="inline-flex items-center rounded-full border border-gray-200 bg-white px-3 py-2 text-gray-700">
+                    <td className="py-2 px-4">
+                      <div className="inline-flex items-center rounded-full border border-gray-200 bg-white px-2 py-1 text-gray-700">
                         <button
                           onClick={() => {
                             if (item.quantity > 1) {
@@ -307,7 +305,7 @@ export default function CartTable({
                         </button>
                       </div>
                     </td>
-                    <td className="py-5 px-5 text-end">
+                    <td className="py-2 px-4 text-end">
                       <span className="font-semibold text-[#da643b]">
                         {item.totalPrice
                           ? item.totalPrice.toLocaleString("en-US")

@@ -227,6 +227,10 @@ export default function Cart({ setShowSignIn }) {
       : FULFILLMENT_TYPE.DELIVERY,
   });
 
+  const discountNumber = Number(summery.totalDiscount ?? 0);
+  const discountValue = Math.abs(discountNumber).toLocaleString("en-US");
+  const signedDiscount = `${discountNumber > 0 ? "-" : ""}${discountValue}`;
+
   const confirmationAddress = isPickupSelected
     ? [selectedPickupPlace?.name, selectedPickupPlace?.address]
         .filter(Boolean)
@@ -378,11 +382,12 @@ export default function Cart({ setShowSignIn }) {
     persistedDeliveryAreaId,
   ]);
 
-  const getProductInCart = useCallback(async () => {
+  const getProductInCart = useCallback(async (options = {}) => {
+    const silent = Boolean(options?.silent);
     try {
-      setLoadError(false);
+      if (!silent) setLoadError(false);
       if (userId) {
-        setLoading(true);
+        if (!silent) setLoading(true);
 
         const res = await getRequest("/api/shopCarts");
         const rseData = res.data;
@@ -443,9 +448,9 @@ export default function Cart({ setShowSignIn }) {
     } catch (error) {
       // Do not render an empty cart as if the server had confirmed it. This
       // is especially important while offline or during an API outage.
-      setLoadError(true);
+      if (!silent) setLoadError(true);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [userId]);
 
@@ -503,6 +508,59 @@ export default function Cart({ setShowSignIn }) {
   };
 
   const changeQuantity = async (itemLineId, itemId, newQuantity) => {
+    const existingItem = items.find((item) => {
+      const product = item?.item ?? item;
+      const matchesLine =
+        itemLineId != null &&
+        item?.itemLineId != null &&
+        Number(item.itemLineId) === Number(itemLineId);
+      const matchesProduct =
+        Number(product?.itemId ?? product?.id) === Number(itemId);
+      return matchesLine || (item?.itemLineId == null && matchesProduct);
+    });
+    const existingProduct = existingItem?.item ?? existingItem;
+    const previousQuantity = Number(existingItem?.quantity ?? 0);
+    const quantityDelta = Number(newQuantity) - previousQuantity;
+
+    if (existingItem && quantityDelta !== 0) {
+      const unitPrice = Number(
+        existingProduct?.unitPrice ?? existingProduct?.price ?? 0,
+      );
+      const oldUnitPrice = Number(
+        existingProduct?.oldUnitPrice ?? existingProduct?.oldPrice ?? 0,
+      );
+      const discountPerUnit = Math.max(oldUnitPrice - unitPrice, 0);
+
+      setItems((prev) =>
+        prev.map((item) => {
+          const product = item?.item ?? item;
+          const matchesLine =
+            itemLineId != null &&
+            item?.itemLineId != null &&
+            Number(item.itemLineId) === Number(itemLineId);
+          const matchesProduct =
+            Number(product?.itemId ?? product?.id) === Number(itemId);
+          if (!(matchesLine || (item?.itemLineId == null && matchesProduct))) {
+            return item;
+          }
+          return {
+            ...item,
+            quantity: newQuantity,
+            ...(item?.totalPrice != null
+              ? { totalPrice: unitPrice * Number(newQuantity) }
+              : {}),
+          };
+        }),
+      );
+
+      setSummery((prev) => ({
+        ...prev,
+        totalOrder: Number(prev.totalOrder || 0) + unitPrice * quantityDelta,
+        totalDiscount:
+          Number(prev.totalDiscount || 0) + discountPerUnit * quantityDelta,
+      }));
+    }
+
     try {
       if (userId) {
         await postRequest(
@@ -525,9 +583,10 @@ export default function Cart({ setShowSignIn }) {
         localStorage.setItem("cart", JSON.stringify(cart));
       }
     } catch {
+      getProductInCart({ silent: true });
       return;
     }
-    getProductInCart();
+    getProductInCart({ silent: true });
   };
   const placeOrder = async () => {
     // Guard the in-flight window (double confirm clicks) before the request.
@@ -703,10 +762,13 @@ export default function Cart({ setShowSignIn }) {
         <div className="lg:w-[40%]  xs:w-full">
           {loading ? (
             // Skeleton rows
-            <div className=" p-7  w-full bg-white rounded-3xl ">
-              <h1 className="mb-10 text-2xl font-bold">{t("cartTotals")} </h1>
+            <div className="w-full rounded-3xl border border-gray-100 bg-white p-6 shadow-sm md:p-7">
+              <div className="mb-6 flex items-center gap-2.5 border-b border-gray-100 pb-4">
+                <span className="h-6 w-1 rounded-full bg-[#e14a5c]" aria-hidden="true" />
+                <h1 className="text-xl font-bold text-gray-900 md:text-2xl">{t("cartTotals")}</h1>
+              </div>
               <div className="flex justify-between items-center mb-5">
-                <span className="text-gray-600"> {t("Subtotal")} </span>
+                <span className="text-gray-600"> {t("totalProducts")} </span>
                 <span className="h-4 bg-gray-200 rounded animate-pulse w-20">
                   {" "}
                 </span>
@@ -747,20 +809,11 @@ export default function Cart({ setShowSignIn }) {
 
             </div>
           ) : (
-            <div className="  p-7  w-full bg-white rounded-3xl ">
-              <h1 className="mb-10 text-xl font-bold">{t("cartTotals")} </h1>
-              <div className="flex justify-between items-center mb-5">
-                <span className="">
-                  {" "}
-                  {t("Subtotal") + " " + ` [${itemNum}]`}
-                </span>
-                <span className="font-semibold text-gray-600">
-                  {checkoutTotals.subtotal.toLocaleString("en-US") +
-                    " " +
-                    t("currency")}{" "}
-                </span>
+            <div className="w-full rounded-3xl border border-gray-100 bg-white p-6 shadow-sm md:p-7">
+              <div className="mb-6 flex items-center gap-2.5 border-b border-gray-100 pb-4">
+                <span className="h-6 w-1 rounded-full bg-[#e14a5c]" aria-hidden="true" />
+                <h1 className="text-xl font-bold text-gray-900 md:text-2xl">{t("cartTotals")}</h1>
               </div>
-              <hr className="my-5" />
 
               {pickupEnabled ? (
                 <FulfillmentOptions
@@ -830,23 +883,6 @@ export default function Cart({ setShowSignIn }) {
                         </Link>
                       </div>
                     ) : null}
-                    <div className="flex justify-between items-center mb-5">
-                      <span className="">{t("shippingCost")} </span>
-                      <span className="font-semibold text-gray-600">
-                        {items.length === 0
-                          ? 0
-                          : displayedShippingCost == null
-                            ? "--"
-                            : displayedShippingCost.toLocaleString("en-US") +
-                              " " +
-                              t("currency")}
-                      </span>
-                    </div>
-                    {isPickupSelected ? (
-                      <p className="mb-5 rounded-lg bg-green-50 px-3 py-2 text-xs font-semibold text-green-700">
-                        {t("pickup_shipping_free")}
-                      </p>
-                    ) : null}
                   </div>
 
                   ) : (
@@ -855,8 +891,10 @@ export default function Cart({ setShowSignIn }) {
               }
 
               <div className="mb-5">
-                <div className="flex justify-between items-center">
-                  <span className="">{t("payment_method")}</span>
+                <div className="flex flex-col gap-1.5">
+                  <label className="block text-sm font-semibold text-gray-700">
+                    {t("payment_method")}
+                  </label>
 
                   <Select
                     options={paymentMethodOptions}
@@ -867,7 +905,10 @@ export default function Cart({ setShowSignIn }) {
                     }}
                     required
                     placeholder={t("select")}
-                    className="h-full w-[170px] rounded-2xl border"
+                    isRtl={locale === "ar"}
+                    className={`w-full rounded-xl border bg-white ${
+                      paymentMethodError ? "border-red-500" : "border-gray-200"
+                    }`}
                     //  onMenuOpen={() => {}}
                     isSearchable={false}
                     aria-invalid={paymentMethodError}
@@ -877,9 +918,8 @@ export default function Cart({ setShowSignIn }) {
                     styles={{
                       control: (provided) => ({
                         ...provided,
-                        border: paymentMethodError
-                          ? "1px solid #dc2626"
-                          : "none",
+                        border: "none",
+                        minHeight: "44px",
                         boxShadow: "none",
                         background: "transparent",
                         fontWeight: "600",
@@ -932,26 +972,72 @@ export default function Cart({ setShowSignIn }) {
                 className="mb-5"
               />
 
-              <hr className="my-6" />
-              <div className="flex justify-between items-center text-xl font-semibold">
-                <span>{t("Total")} </span>
-                <span className="text-[#da643b]">
-                  {items.length === 0
-                    ? 0
-                    : shippingAreaMissing
-                      ? "--"
-                      : checkoutTotals.netTotal.toLocaleString("en-US") +
+              <div className="rounded-2xl border border-gray-100 bg-gray-50/80 p-4">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-sm text-gray-600">
+                      {t("totalProducts") + " " + `[${itemNum}]`}
+                    </span>
+                    <span className="text-sm font-semibold text-gray-900">
+                      {checkoutTotals.subtotal.toLocaleString("en-US") +
                         " " +
                         t("currency")}
-                </span>
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-sm text-gray-600">{t("shippingCost")}</span>
+                    <span className="text-sm font-semibold text-gray-900">
+                      {items.length === 0
+                        ? 0
+                        : displayedShippingCost == null
+                          ? "--"
+                          : displayedShippingCost.toLocaleString("en-US") +
+                            " " +
+                            t("currency")}
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-4">
+                    <span className="text-sm text-gray-600">{t("totalDiscount")}</span>
+                    <span
+                      className={`text-sm font-semibold ${
+                        discountNumber > 0 ? "text-[#e14a5c]" : "text-gray-900"
+                      }`}
+                    >
+                      <span dir="ltr">{signedDiscount}</span> {t("currency")}
+                    </span>
+                  </div>
+
+                  {isPickupSelected ? (
+                    <p className="rounded-lg bg-green-50 px-3 py-2 text-xs font-semibold text-green-700">
+                      {t("pickup_shipping_free")}
+                    </p>
+                  ) : null}
+
+                  <div className="flex items-center justify-between gap-4 border-t border-gray-200 pt-3">
+                    <span className="text-base font-bold text-gray-900">
+                      {t("Total")}
+                    </span>
+                    <span className="text-lg font-bold text-[#da643b] md:text-xl">
+                      {items.length === 0
+                        ? 0
+                        : shippingAreaMissing
+                          ? "--"
+                          : checkoutTotals.netTotal.toLocaleString("en-US") +
+                            " " +
+                            t("currency")}
+                    </span>
+                  </div>
+                </div>
               </div>
               <button
                 disabled={checkoutDisabled}
-                className={`flex justify-center items-center w-full  py-2 rounded-full mt-10 text-white 
-                    ${checkoutDisabled
+                className={`mt-5 flex h-11 w-full items-center justify-center rounded-xl text-sm font-semibold text-white transition-colors ${
+                  checkoutDisabled
                     ? "bg-gray-400 cursor-not-allowed"
                     : "bg-[#E76E7D] hover:bg-[#CD4354]"
-                  }`}
+                }`}
                 onClick={requestOrderConfirmation}
               >
                 {t("proceedToCheckout")}
