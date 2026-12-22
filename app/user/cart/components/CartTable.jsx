@@ -20,10 +20,13 @@ export default function CartTable({
     return value.toLocaleString("en-US");
   };
 
-  const getProduct = (item) => (userId ? item.item : item);
+  // Guest cart entries are the product itself, while signed-in cart lines
+  // wrap the product in `item`. The session id can switch before the cart
+  // replaces one shape with the other, so accept either shape.
+  const getProduct = (item) => item?.item ?? item;
 
   const getName = (product) =>
-    locale === "ar" ? product.nameAr : product.nameEn;
+    locale === "ar" ? product?.nameAr : product?.nameEn;
 
   return (
     <>
@@ -204,7 +207,7 @@ export default function CartTable({
               ))
             ) : items.length != 0 ? (
               items.map((item, index) => {
-                const product = userId ? item.item : item;
+                const product = getProduct(item);
                 return (
                   <tr
                     key={index}

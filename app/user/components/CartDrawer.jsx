@@ -28,10 +28,13 @@ export default function CartDrawer({
   const userId =
     typeof window !== "undefined" ? localStorage.getItem("id") : null;
 
-  const getProduct = (item) => (userId ? item.item : item);
+  // Guest cart entries are the product itself, while signed-in cart lines
+  // wrap the product in `item`. The session id can switch before the header
+  // replaces one shape with the other, so accept either shape.
+  const getProduct = (item) => item?.item ?? item;
 
   const getName = (product) =>
-    locale === "ar" ? product.nameAr : product.nameEn;
+    locale === "ar" ? product?.nameAr : product?.nameEn;
 
   const formatPrice = (value) => {
     const num = Number(value);
