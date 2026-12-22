@@ -1,4 +1,4 @@
-"use client"
+"use client";
 import { useState } from "react";
 import Select from "react-select";
 import { useLanguage } from "../../../../context/LanguageContext";
@@ -6,13 +6,87 @@ import { MdCancel } from "react-icons/md";
 import Image from "next/image";
 import { postRequest } from "../../../../utils/requestsUtils";
 
-export default function ProductReturnForm({ productdata, isOpenPopup , setOpenPopup} ) {
-    const [reasonMessage, setReasonMessage] = useState();
-      const [quantity, setQuantity] = useState();
-      const [reason, setReason] = useState();
-        const { t } = useLanguage();
-      
-       const quantityOptions = Array.from(
+const selectStyles = {
+  control: (provided, state) => ({
+    ...provided,
+    minHeight: "44px",
+    borderRadius: "12px",
+    border: `1px solid ${state.isFocused ? "#e14a5c" : "#e5e7eb"}`,
+    backgroundColor: "#ffffff",
+    boxShadow: state.isFocused ? "0 0 0 3px rgba(225, 74, 92, 0.12)" : "none",
+    fontWeight: 600,
+    fontSize: "14px",
+    transition: "border-color 150ms ease, box-shadow 150ms ease",
+    "&:hover": {
+      borderColor: state.isFocused ? "#e14a5c" : "#fca5a5",
+    },
+  }),
+  valueContainer: (provided) => ({
+    ...provided,
+    padding: "0 12px",
+  }),
+  singleValue: (provided) => ({
+    ...provided,
+    color: "#111827",
+  }),
+  placeholder: (provided) => ({
+    ...provided,
+    color: "#9ca3af",
+    fontWeight: 400,
+  }),
+  indicatorSeparator: () => ({ display: "none" }),
+  dropdownIndicator: (provided) => ({
+    ...provided,
+    color: "#9ca3af",
+    padding: "6px",
+    "&:hover": {
+      color: "#e14a5c",
+    },
+  }),
+  menu: (provided) => ({
+    ...provided,
+    zIndex: 60,
+    borderRadius: "12px",
+    border: "1px solid #f3f4f6",
+    overflow: "hidden",
+    boxShadow: "0 16px 40px -16px rgba(0, 0, 0, 0.28)",
+  }),
+  menuList: (provided) => ({
+    ...provided,
+    padding: "4px",
+    maxHeight: "200px",
+  }),
+  option: (provided, state) => ({
+    ...provided,
+    borderRadius: "8px",
+    padding: "9px 10px",
+    fontSize: "14px",
+    cursor: "pointer",
+    backgroundColor: state.isSelected
+      ? "#e14a5c"
+      : state.isFocused
+        ? "#fee2e2"
+        : "#ffffff",
+    color: state.isSelected ? "#ffffff" : "#374151",
+    fontWeight: state.isSelected ? 600 : 400,
+    "&:active": {
+      backgroundColor: state.isSelected ? "#e14a5c" : "#fecaca",
+    },
+  }),
+};
+
+export default function ProductReturnForm({
+  productdata,
+  isOpenPopup,
+  setOpenPopup,
+}) {
+  const [reasonMessage, setReasonMessage] = useState("");
+  const [quantity, setQuantity] = useState(null);
+  const [reason, setReason] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { t, locale } = useLanguage();
+
+  const quantityOptions = Array.from(
     { length: productdata.quantity },
     (_, i) => ({ value: i + 1, label: i + 1 }),
   );
@@ -38,175 +112,152 @@ export default function ProductReturnForm({ productdata, isOpenPopup , setOpenPo
     value: reason,
     label: t(reason),
   }));
-   const returnOrder = async () => {
-        try {
-          await postRequest("/api/users/return-orders", {
-            orderItemLineId: productdata.id,
-            quantity: quantity.value,
-            reason: reason.value,
-            reasonMessage: reasonMessage,
-          },t("message"));
-          setOpenPopup(false)
-        } catch (error) {
-            console.log(error)
-        }
-      };
-    
-    return (
-        <div
-            className={`fixed  inset-0 bg-black/40 ${isOpenPopup ? "flex" : "hidden"} items-center justify-center z-50 p-4 overflow-y-auto`}
-        >
-            <div className=" w-full max-w-[450px] my-auto max-h-[90vh] overflow-y-auto p-5 rounded-lg bg-white">
-                <div className="flex justify-between items-center mb-3">
-                    <span className="font-semibold text-gray-600">
-                        {t("return_order")}
-                    </span>
-                    <button
-                        className="text-xl text-red-600"
-                        onClick={() => {
-                            setOpenPopup(false);
-                            setQuantity("");
-                            setReason("");
-                            setReasonMessage("");
-                        }}
-                    >
-                        <MdCancel />
-                    </button>
-                </div>
-                <hr />
-                <div className="flex flex-col justify-center items-center gap-7  p-7">
-                    <div className="flex flex-col justify-center items-center gap-5">
-                        <Image
-                            src={productdata.image}
-                            width={200}
-                            height={200}
-                            alt=""
-                            className="w-[120px] h-[120px] border-2 rounded-md "
-                        />
-                        <span className="">{productdata.name} </span>
-                    </div>
 
-                    <div className="w-full flex justify-between items-center">
-                        <label className="text-sm font-semibold">{t("Select_quantity")} </label>
-                        <Select
-                            options={quantityOptions}
-                            isSearchable={false}
-                            value={quantity}
-                            onChange={(selectedOption) => {
-                                setQuantity(selectedOption);
-                            }}
-                            placeholder={t("select")}
-                            className="h-full w-[60%] border rounded-full"
-                            //  onMenuOpen={() => {}}
-                            styles={{
-                                control: (provided) => ({
-                                    ...provided,
-                                    border: "none",
-                                    boxShadow: "none",
-                                    background: "transparent",
-                                    fontWeight: "600",
-                                    height: "100%",
-                                    width: "100%",
-                                }),
-                                option: (provided) => ({
-                                    ...provided,
-                                    // backgroundColor: '#b91c1c',
-                                    color: "white",
-                                    fontSize: "18px",
-                                    fontWeight: "600",
-                                }),
-                                input: (base) => ({
-                                    ...base,
-                                    color: "#374151",
-                                }),
-                                option: (base, state) => ({
-                                    ...base,
-                                    backgroundColor: state.isSelected
-                                        ? "#dc2626"
-                                        : state.isFocused
-                                            ? "#fee2e2"
-                                            : "#ffffff",
-                                    color: state.isSelected ? "#ffffff" : "#374151",
-                                    cursor: "pointer",
-                                    padding: "10px",
-                                    "&:hover": {
-                                        backgroundColor: state.isSelected
-                                            ? "#dc2626"
-                                            : "#fee2e2",
-                                    },
-                                }),
-                            }}
-                        />
-                    </div>
-                    <div className="w-full flex justify-between items-center">
-                        <label className="text-sm  font-semibold"> {t("Reason_for_return")}</label>
-                        <Select
-                            isSearchable={false}
-                            options={ReasonOptions}
-                            value={reason}
-                            onChange={(selectedOption) => {
-                                setReason(selectedOption);
-                            }}
-                            placeholder={t("select")}
-                            className="h-full w-[60%] border rounded-full"
-                            //  onMenuOpen={() => {}}
-                            styles={{
-                                control: (provided) => ({
-                                    ...provided,
-                                    border: "none",
-                                    boxShadow: "none",
-                                    background: "transparent",
-                                    fontWeight: "600",
-                                    height: "100%",
-                                    width: "100%",
-                                }),
-                                option: (provided) => ({
-                                    ...provided,
-                                    // backgroundColor: '#b91c1c',
-                                    color: "white",
-                                    fontSize: "10px",
-                                    fontWeight: "400",
-                                }),
-                                input: (base) => ({
-                                    ...base,
-                                    color: "#374151",
-                                }),
-                                option: (base, state) => ({
-                                    ...base,
-                                    backgroundColor: state.isSelected
-                                        ? "#dc2626"
-                                        : state.isFocused
-                                            ? "#fee2e2"
-                                            : "#ffffff",
-                                    color: state.isSelected ? "#ffffff" : "#374151",
-                                    cursor: "pointer",
-                                    padding: "10px",
-                                    "&:hover": {
-                                        backgroundColor: state.isSelected
-                                            ? "#dc2626"
-                                            : "#fee2e2",
-                                    },
-                                }),
-                            }}
-                        />
-                    </div>
-                    <div className="w-full">
-                        <label className="text-sm font-semibold ">
-                            {t("message_reason")}
-                        </label>
-                        <textarea
-                            className="w-full border p-1 rounded-md mt-2 "
-                            onChange={(e) => setReasonMessage(e.target.value)}
-                        ></textarea>
-                    </div>
-                    <button
-                        className="w-full rounded-lg py-1 text-white bg-red-500"
-                        onClick={returnOrder}
-                    >
-                        {t("return")}
-                    </button>
-                </div>
-            </div>
+  const closePopup = () => {
+    setOpenPopup(false);
+    setQuantity(null);
+    setReason(null);
+    setReasonMessage("");
+  };
+
+  const returnOrder = async () => {
+    if (!quantity?.value || !reason?.value || !reasonMessage?.trim()) return;
+    setIsSubmitting(true);
+    try {
+      await postRequest(
+        "/api/users/return-orders",
+        {
+          orderItemLineId: productdata.id,
+          quantity: quantity.value,
+          reason: reason.value,
+          reasonMessage: reasonMessage.trim(),
+        },
+        t("message"),
+      );
+      closePopup();
+    } catch (error) {
+      console.log(error);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const canSubmit =
+    Boolean(quantity?.value) &&
+    Boolean(reason?.value) &&
+    Boolean(reasonMessage?.trim()) &&
+    !isSubmitting;
+
+  return (
+    <div
+      className={`fixed inset-0 z-50 ${
+        isOpenPopup ? "flex" : "hidden"
+      } items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-sm`}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) closePopup();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="product-return-title"
+        className="my-auto max-h-[90vh] w-full max-w-[480px] overflow-y-auto rounded-3xl border border-gray-100 bg-white shadow-2xl"
+      >
+        <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-6 py-4">
+          <h2
+            id="product-return-title"
+            className="text-lg font-bold text-gray-900"
+          >
+            {t("return_order")}
+          </h2>
+          <button
+            type="button"
+            aria-label={t("close")}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50 text-xl text-[#e14a5c] transition-colors hover:bg-red-100"
+            onClick={closePopup}
+          >
+            <MdCancel />
+          </button>
         </div>
-    )
-} 
+
+        <div className="space-y-5 p-6">
+          <div className="flex items-center gap-4 rounded-2xl border border-gray-100 bg-gray-50/70 p-3.5">
+            <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-gray-100 bg-white">
+              <Image
+                src={productdata.image}
+                width={80}
+                height={80}
+                alt={productdata.name || ""}
+                className="h-full w-full object-contain p-1"
+              />
+            </div>
+            <div className="min-w-0">
+              <p className="text-base font-semibold leading-snug text-gray-900 break-words">
+                {productdata.name}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-sm font-semibold text-gray-700">
+              {t("Select_quantity")}
+            </label>
+            <Select
+              options={quantityOptions}
+              isSearchable={false}
+              isRtl={locale === "ar"}
+              value={quantity}
+              onChange={(selectedOption) => {
+                setQuantity(selectedOption);
+              }}
+              placeholder={t("select")}
+              styles={selectStyles}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="block text-sm font-semibold text-gray-700">
+              {t("Reason_for_return")}
+            </label>
+            <Select
+              isSearchable={false}
+              isRtl={locale === "ar"}
+              options={ReasonOptions}
+              value={reason}
+              onChange={(selectedOption) => {
+                setReason(selectedOption);
+              }}
+              placeholder={t("select")}
+              styles={selectStyles}
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="return-reason-message"
+              className="block text-sm font-semibold text-gray-700"
+            >
+              {t("message_reason")}
+            </label>
+            <textarea
+              id="return-reason-message"
+              rows={4}
+              value={reasonMessage}
+              onChange={(event) => setReasonMessage(event.target.value)}
+              className="min-h-[110px] w-full rounded-xl border border-gray-200 bg-white p-3 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#e14a5c] focus:ring-4 focus:ring-red-50"
+            ></textarea>
+          </div>
+
+          <button
+            type="button"
+            disabled={!canSubmit}
+            className="h-11 w-full rounded-xl bg-[#e14a5c] text-sm font-bold text-white transition-colors hover:bg-red-600 disabled:cursor-not-allowed disabled:bg-gray-300"
+            onClick={returnOrder}
+          >
+            {t("return")}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

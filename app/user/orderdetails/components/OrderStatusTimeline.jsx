@@ -94,17 +94,19 @@ export default function OrderStatusTimeline({ orderId, currentState }) {
   const formatDateTime = (value) => {
     const date = toDate(value);
     if (!date) return "—";
-    return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(date);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    const hours = String(date.getHours()).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
+    return `${year}/${month}/${day} ${hours}:${minutes}`;
   };
 
   const hasEntries = entries.length > 0;
 
   return (
     <section
-      className="mt-7 w-full rounded-3xl bg-white p-5 md:p-7"
+      className="w-full rounded-3xl border border-gray-100 bg-white p-5 shadow-sm md:p-7"
       aria-labelledby={`order-status-history-title-${orderId}`}
     >
       <div className="mb-6 flex items-center gap-3">

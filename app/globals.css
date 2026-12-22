@@ -2,6 +2,29 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Order-details product list scrollbar: always visible so customers can tell
+   the table scrolls when an order has more than 10 products. */
+.order-items-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #e14a5c #f3f4f6;
+}
+.order-items-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.order-items-scroll::-webkit-scrollbar-track {
+  background: #f3f4f6;
+  border-radius: 9999px;
+}
+.order-items-scroll::-webkit-scrollbar-thumb {
+  background: #e14a5c;
+  border-radius: 9999px;
+  border: 2px solid #f3f4f6;
+}
+.order-items-scroll::-webkit-scrollbar-thumb:hover {
+  background: #dc2626;
+}
+
 /* ==========================================================================
    Alfa Admin design system
    Scoped to the admin shell so the storefront keeps its existing visual
