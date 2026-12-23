@@ -182,32 +182,37 @@ export default function Profile() {
   const getGovernorate = useCallback(async () => {
     try {
       const res = await getRequest("/api/public/governorates");
+      const data = Array.isArray(res?.data) ? res.data : [];
 
-      const formatted = res.data.map((item) => ({
+      const formatted = data.map((item) => ({
         value: item.governorateId,
-        label:
-          localStorage.getItem("lang") === "ar" ? item.nameAr : item.nameEn,
+        label: locale === "ar" ? item.nameAr : item.nameEn,
       }));
 
       setGovernorates(formatted);
-
-      const selectedGovernorate = formatted.find(
-        (item) => item.value === Number(governorateId),
-      );
-
-      if (selectedGovernorate) {
-        setValue(selectedGovernorate);
-      }
     } catch (error) {
       console.error("Error loading governorates:", error);
     }
-  }, [governorateId]);
+  }, [locale]);
 
   useEffect(() => {
-    if (governorateId) {
-      getGovernorate();
+    // Load the options even when the customer has no governorate yet (for
+    // example a fresh signup without a saved/legacy address).
+    getGovernorate();
+  }, [getGovernorate]);
+
+  useEffect(() => {
+    if (!governorateId) {
+      setValue(undefined);
+      return;
     }
-  }, [governorateId, getGovernorate]);
+    const selectedGovernorate = governorates.find(
+      (item) => String(item.value) === String(governorateId),
+    );
+    if (selectedGovernorate) {
+      setValue(selectedGovernorate);
+    }
+  }, [governorates, governorateId]);
 
   useEffect(() => {
     if (!areasEnabled || multipleAddressesEnabled || areasLoading) return;
@@ -626,7 +631,7 @@ export default function Profile() {
                     {!multipleAddressesEnabled &&
                     areasEnabled &&
                     governorateId ? (
-                      <div className="flex flex-col gap-1.5 sm:col-span-2">
+                      <div className="flex flex-col gap-1.5">
                         <DeliveryAreaSelect
                           id="profile-area"
                           areas={areas}

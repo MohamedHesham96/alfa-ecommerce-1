@@ -77,6 +77,11 @@ export default function Cart({ setShowSignIn }) {
     shappingCost: "",
     netTotal: "",
     address: "",
+    addressDetails: "",
+    governorateNameAr: "",
+    governorateNameEn: "",
+    areaNameAr: "",
+    areaNameEn: "",
     governorateId: null,
     areaId: null,
   });
@@ -249,23 +254,36 @@ export default function Cart({ setShowSignIn }) {
       : selectedDeliveryAddress.area?.nameEn ||
         selectedDeliveryAddress.area?.nameAr
     : null;
-  const confirmationRegion =
-    multipleAddressesEnabled && selectedDeliveryAddress
-      ? [selectedDeliveryGovernorateName, selectedDeliveryAreaName]
-          .filter(Boolean)
-          .join(" — ")
-      : "";
-  const confirmationAddressDetails =
-    multipleAddressesEnabled && selectedDeliveryAddress
-      ? selectedDeliveryAddress.address || ""
+  const legacyGovernorateName =
+    locale === "ar"
+      ? summery.governorateNameAr || summery.governorateNameEn
+      : summery.governorateNameEn || summery.governorateNameAr;
+  const legacyAreaName =
+    locale === "ar"
+      ? summery.areaNameAr || summery.areaNameEn
+      : summery.areaNameEn || summery.areaNameAr;
+  const legacyRegion = [legacyGovernorateName, legacyAreaName]
+    .filter(Boolean)
+    .join(" — ");
+  const hasSelectedSavedAddress =
+    multipleAddressesEnabled && Boolean(selectedDeliveryAddress);
+  const confirmationRegion = hasSelectedSavedAddress
+    ? [selectedDeliveryGovernorateName, selectedDeliveryAreaName]
+        .filter(Boolean)
+        .join(" — ")
+    : legacyRegion;
+  const confirmationAddressDetails = hasSelectedSavedAddress
+    ? selectedDeliveryAddress.address || ""
+    : legacyRegion
+      ? summery.addressDetails || ""
       : "";
   const confirmationAddress = isPickupSelected
     ? [selectedPickupPlace?.name, selectedPickupPlace?.address]
         .filter(Boolean)
         .join(" — ")
-    : multipleAddressesEnabled && selectedDeliveryAddress
+    : hasSelectedSavedAddress
       ? confirmationRegion
-      : summery.address;
+      : confirmationRegion || summery.address;
 
   const confirmationTotal = shippingAreaMissing
     ? "--"
@@ -442,6 +460,11 @@ export default function Cart({ setShowSignIn }) {
           ]
             .filter(Boolean)
             .join(" "),
+          addressDetails: rseData.user?.address || "",
+          governorateNameAr: rseData.user?.governorate?.nameAr || "",
+          governorateNameEn: rseData.user?.governorate?.nameEn || "",
+          areaNameAr: rseData.user?.area?.nameAr || "",
+          areaNameEn: rseData.user?.area?.nameEn || "",
           governorateId:
             rseData.user?.governorate?.governorateId ?? null,
           areaId:
