@@ -41,23 +41,31 @@ export function AuthField({
 
       {children}
 
-      {error ? (
-        <p
-          id={`${id}-error`}
-          role="alert"
-          className="flex items-start gap-1.5 text-[11px] font-medium leading-4 text-red-600"
-        >
-          <FiAlertCircle
-            className="mt-0.5 h-3.5 w-3.5 shrink-0"
-            aria-hidden="true"
-          />
-          <span>{error}</span>
-        </p>
-      ) : hint ? (
-        <p id={`${id}-hint`} className="text-[11px] leading-4 text-gray-500">
-          {hint}
-        </p>
-      ) : null}
+      {/* Always reserve one message line so validation errors never resize the form. */}
+      <div className="flex h-4 min-w-0 items-center text-[11px] leading-4">
+        {error ? (
+          <p
+            id={`${id}-error`}
+            role="alert"
+            title={error}
+            className="flex w-full min-w-0 items-center gap-1.5 font-medium text-red-600"
+          >
+            <FiAlertCircle
+              className="h-3.5 w-3.5 shrink-0"
+              aria-hidden="true"
+            />
+            <span className="min-w-0 flex-1 truncate">{error}</span>
+          </p>
+        ) : hint ? (
+          <p
+            id={`${id}-hint`}
+            title={hint}
+            className="w-full min-w-0 truncate text-gray-500"
+          >
+            {hint}
+          </p>
+        ) : null}
+      </div>
     </div>
   );
 }
