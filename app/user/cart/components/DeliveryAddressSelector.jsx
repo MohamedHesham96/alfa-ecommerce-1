@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { LuLoader } from "react-icons/lu";
 
 import { useLanguage } from "../../../../context/LanguageContext";
@@ -12,6 +11,7 @@ export default function DeliveryAddressSelector({
   loading,
   error,
   onRetry,
+  onAddAddress,
   signedIn = true,
 }) {
   const { t, locale } = useLanguage();
@@ -56,12 +56,13 @@ export default function DeliveryAddressSelector({
     return (
       <div className="mb-5 rounded-xl border border-dashed border-gray-300 bg-white p-4 text-center text-sm text-gray-600">
         <p>{t("noSavedAddresses")}</p>
-        <Link
-          href="/user/profile"
+        <button
+          type="button"
+          onClick={onAddAddress}
           className="mt-2 inline-block text-xs font-semibold text-red-600 underline"
         >
           {t("addAddress")}
-        </Link>
+        </button>
       </div>
     );
   }

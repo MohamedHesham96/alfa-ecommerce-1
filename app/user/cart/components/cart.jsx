@@ -22,6 +22,7 @@ import Select from "react-select";
 import Link from "next/link";
 import FulfillmentOptions from "./FulfillmentOptions";
 import DeliveryAddressSelector from "./DeliveryAddressSelector";
+import AddAddressDialog from "./AddAddressDialog";
 import OrderConfirmationDialog from "./OrderConfirmationDialog";
 import BankTransferDetails from "../../components/BankTransferDetails";
 import {
@@ -112,6 +113,7 @@ export default function Cart({ setShowSignIn }) {
   const [deliveryAddressId, setDeliveryAddressId] = useState(null);
   const [deliveryAddressLoading, setDeliveryAddressLoading] = useState(false);
   const [deliveryAddressError, setDeliveryAddressError] = useState(false);
+  const [addressDialogOpen, setAddressDialogOpen] = useState(false);
   const [shippingQuote, setShippingQuote] = useState(null);
   const [shippingQuoteLoading, setShippingQuoteLoading] = useState(false);
   const paymentMethodOptions = [
@@ -233,20 +235,36 @@ export default function Cart({ setShowSignIn }) {
   const discountValue = Math.abs(discountNumber).toLocaleString("en-US");
   const signedDiscount = `${discountNumber > 0 ? "-" : ""}${discountValue}`;
 
+  const selectedDeliveryGovernorateName = selectedDeliveryAddress
+    ? locale === "ar"
+      ? selectedDeliveryAddress.governorate?.nameAr ||
+        selectedDeliveryAddress.governorate?.nameEn
+      : selectedDeliveryAddress.governorate?.nameEn ||
+        selectedDeliveryAddress.governorate?.nameAr
+    : null;
+  const selectedDeliveryAreaName = selectedDeliveryAddress
+    ? locale === "ar"
+      ? selectedDeliveryAddress.area?.nameAr ||
+        selectedDeliveryAddress.area?.nameEn
+      : selectedDeliveryAddress.area?.nameEn ||
+        selectedDeliveryAddress.area?.nameAr
+    : null;
+  const confirmationRegion =
+    multipleAddressesEnabled && selectedDeliveryAddress
+      ? [selectedDeliveryGovernorateName, selectedDeliveryAreaName]
+          .filter(Boolean)
+          .join(" — ")
+      : "";
+  const confirmationAddressDetails =
+    multipleAddressesEnabled && selectedDeliveryAddress
+      ? selectedDeliveryAddress.address || ""
+      : "";
   const confirmationAddress = isPickupSelected
     ? [selectedPickupPlace?.name, selectedPickupPlace?.address]
         .filter(Boolean)
         .join(" — ")
     : multipleAddressesEnabled && selectedDeliveryAddress
-      ? [
-          locale === "ar"
-            ? selectedDeliveryAddress.governorate?.nameAr
-            : selectedDeliveryAddress.governorate?.nameEn ||
-              selectedDeliveryAddress.governorate?.nameAr,
-          selectedDeliveryAddress.address,
-        ]
-          .filter(Boolean)
-          .join(" — ")
+      ? confirmationRegion
       : summery.address;
 
   const confirmationTotal = shippingAreaMissing
@@ -301,16 +319,33 @@ export default function Cart({ setShowSignIn }) {
     setDeliveryAddressError(false);
     try {
       const response = await getRequest("/api/users/addresses");
-      setDeliveryAddresses(
-        Array.isArray(response.data) ? response.data : [],
-      );
+      const list = Array.isArray(response.data) ? response.data : [];
+      setDeliveryAddresses(list);
+      return list;
     } catch {
       setDeliveryAddresses([]);
       setDeliveryAddressError(true);
+      return [];
     } finally {
       setDeliveryAddressLoading(false);
     }
   }, []);
+
+  const handleAddressCreated = useCallback(async () => {
+    const previousIds = new Set(
+      deliveryAddresses.map((address) => String(address.userAddressId)),
+    );
+    const list = await loadDeliveryAddresses();
+    if (!list.length) return;
+    const created = previousIds.size
+      ? list.find(
+          (address) => !previousIds.has(String(address.userAddressId)),
+        )
+      : list[list.length - 1];
+    const preferred =
+      created || list.find((address) => address.defaultAddress) || list[0];
+    if (preferred) setDeliveryAddressId(preferred.userAddressId);
+  }, [deliveryAddresses, loadDeliveryAddresses]);
 
   useEffect(() => {
     if (!multipleAddressesEnabled || !userId) {
@@ -872,6 +907,7 @@ export default function Cart({ setShowSignIn }) {
                         loading={deliveryAddressLoading}
                         error={deliveryAddressError}
                         onRetry={loadDeliveryAddresses}
+                        onAddAddress={() => setAddressDialogOpen(true)}
                         signedIn={Boolean(userId)}
                       />
                     ) : (
@@ -1058,6 +1094,13 @@ export default function Cart({ setShowSignIn }) {
         </div>
       </div>
 
+      {addressDialogOpen ? (
+        <AddAddressDialog
+          onClose={() => setAddressDialogOpen(false)}
+          onCreated={handleAddressCreated}
+        />
+      ) : null}
+
       <OrderConfirmationDialog
         open={checkoutModalOpen}
         onClose={() => setCheckoutModalOpen(false)}
@@ -1073,6 +1116,8 @@ export default function Cart({ setShowSignIn }) {
           isPickupSelected ? t("pickup_location") : t("ShippingTo")
         }
         address={confirmationAddress}
+        addressDetailsLabel={t("address")}
+        addressDetails={confirmationAddressDetails}
         paymentMethodLabel={paymentMethod?.label}
         total={confirmationTotal}
       />

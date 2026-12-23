@@ -1,12 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import axios from "axios";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MdEmail } from "react-icons/md";
 import {
-  FaLocationDot,
   FaPhone,
   FaUserLarge,
   FaUserPlus,
@@ -22,17 +21,10 @@ import { reportApiFailure } from "../../utils/connectivityStore";
 
 import AuthHeading from "./auth/AuthHeading";
 import { AuthInput } from "./auth/AuthField";
-import AuthSelect from "./auth/AuthSelect";
 import AuthLayout from "./auth/AuthLayout";
 import AuthSubmitButton from "./auth/AuthSubmitButton";
 import FormAlert from "./auth/FormAlert";
 import PasswordRequirements from "./auth/PasswordRequirements";
-import DeliveryAreaSelect from "../user/components/DeliveryAreaSelect";
-import {
-  findAreaById,
-  shouldShowAreaSelector,
-} from "../user/components/deliveryAreas";
-import { useGovernorateAreas } from "../user/components/useGovernorateAreas";
 import {
   AUTH_EMAIL_PATTERN,
   AUTH_PASSWORD_MAX_LENGTH,
@@ -51,7 +43,6 @@ const INITIAL_VALUES = {
   email: "",
   username: "",
   phoneNumber: "",
-  address: "",
   password: "",
   confirmPassword: "",
 };
@@ -60,11 +51,8 @@ const FIELD_ORDER = [
   "firstName",
   "lastName",
   "username",
-  "email",
   "phoneNumber",
-  "governorate",
-  "area",
-  "address",
+  "email",
   "password",
   "confirmPassword",
 ];
@@ -80,14 +68,8 @@ export default function SignUp({
   const registrationEnabled = useFeature(
     "features.customerRegistration.enabled",
   );
-  const areasEnabled = useFeature("shipping.areas.enabled");
 
   const [values, setValues] = useState(INITIAL_VALUES);
-  const [selectedGovernorate, setSelectedGovernorate] = useState(null);
-  const [selectedAreaId, setSelectedAreaId] = useState(null);
-  const [governorates, setGovernorates] = useState([]);
-  const [governorateLoadFailed, setGovernorateLoadFailed] = useState(false);
-  const [governorateLoading, setGovernorateLoading] = useState(true);
   const [touched, setTouched] = useState({});
   const [fieldErrors, setFieldErrors] = useState({});
   const [generalError, setGeneralError] = useState("");
@@ -98,96 +80,16 @@ export default function SignUp({
   const emailRef = useRef(null);
   const usernameRef = useRef(null);
   const phoneRef = useRef(null);
-  const governorateRef = useRef(null);
-  const addressRef = useRef(null);
   const passwordRef = useRef(null);
   const confirmPasswordRef = useRef(null);
 
-  const {
-    areas,
-    loading: areasLoading,
-    error: areasError,
-    reload: reloadAreas,
-    loadedFor: areasLoadedFor,
-  } = useGovernorateAreas(selectedGovernorate?.value ?? null, areasEnabled);
-
-  const showAreaSelector =
-    areasEnabled &&
-    Boolean(selectedGovernorate) &&
-    (areasLoading || areasError || shouldShowAreaSelector(areas));
-
   const requiredMessage =
     t("authFieldRequired") || "This field is required.";
-
-  const getGovernorate = useCallback(async () => {
-    setGovernorateLoading(true);
-    setGovernorateLoadFailed(false);
-
-    try {
-      const response = await axios.get(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/public/governorates`,
-      );
-      const rows = Array.isArray(response.data?.data)
-        ? response.data.data
-        : [];
-
-      setGovernorates(
-        rows.map((item) => ({
-          value: item.governorateId,
-          label: locale === "ar" ? item.nameAr : item.nameEn,
-        })),
-      );
-    } catch {
-      setGovernorateLoadFailed(true);
-    } finally {
-      setGovernorateLoading(false);
-    }
-  }, [locale]);
-
-  useEffect(() => {
-    getGovernorate();
-  }, [getGovernorate]);
-
-  useEffect(() => {
-    if (!selectedGovernorate) return;
-
-    const refreshed = governorates.find(
-      (option) => option.value === selectedGovernorate.value,
-    );
-    if (refreshed && refreshed.label !== selectedGovernorate.label) {
-      setSelectedGovernorate(refreshed);
-    }
-  }, [governorates, selectedGovernorate]);
-
-  // A selected area belongs to one governorate only. Drop it when the areas
-  // list no longer contains it (governorate change, deletion, feature off).
-  useEffect(() => {
-    if (!areasEnabled) {
-      if (selectedAreaId) setSelectedAreaId(null);
-      return;
-    }
-
-    if (areasLoading) return;
-    if (!selectedAreaId) return;
-    if (areasLoadedFor !== String(selectedGovernorate?.value ?? "")) return;
-
-    if (!findAreaById(areas, selectedAreaId)) {
-      setSelectedAreaId(null);
-    }
-  }, [
-    areas,
-    areasLoadedFor,
-    areasEnabled,
-    areasLoading,
-    selectedAreaId,
-    selectedGovernorate,
-  ]);
 
   const validateField = (name, value, allValues = values) => {
     switch (name) {
       case "firstName":
       case "lastName":
-      case "address":
         return isBlank(value) ? requiredMessage : "";
       case "email":
         if (isBlank(value)) return requiredMessage;
@@ -235,19 +137,12 @@ export default function SignUp({
   };
 
   const focusField = (name) => {
-    if (name === "area") {
-      document.getElementById("signup-area")?.focus?.();
-      return;
-    }
-
     const refs = {
       firstName: firstNameRef,
       lastName: lastNameRef,
       email: emailRef,
       username: usernameRef,
       phoneNumber: phoneRef,
-      governorate: governorateRef,
-      address: addressRef,
       password: passwordRef,
       confirmPassword: confirmPasswordRef,
     };
@@ -261,12 +156,6 @@ export default function SignUp({
     Object.keys(INITIAL_VALUES).forEach((name) => {
       nextErrors[name] = validateField(name, values[name], values);
     });
-
-    nextErrors.governorate = selectedGovernorate ? "" : requiredMessage;
-    nextErrors.area =
-      areasEnabled && shouldShowAreaSelector(areas) && !selectedAreaId
-        ? t("area_required") || requiredMessage
-        : "";
 
     setFieldErrors(nextErrors);
     setTouched(
@@ -346,11 +235,6 @@ export default function SignUp({
 
     setGeneralError("");
 
-    if (areasEnabled && selectedGovernorate && areasLoading) {
-      setGeneralError(t("loading_areas") || requiredMessage);
-      return;
-    }
-
     if (!validateAll()) return;
 
     setLoading(true);
@@ -362,14 +246,8 @@ export default function SignUp({
       firstName: values.firstName,
       lastName: values.lastName,
       repeatPassword: values.confirmPassword,
-      address: values.address,
       phone: values.phoneNumber,
       language: locale,
-      governorateId: selectedGovernorate?.value ?? null,
-      areaId:
-        areasEnabled && shouldShowAreaSelector(areas)
-          ? selectedAreaId
-          : null,
     };
 
     try {
@@ -572,25 +450,6 @@ export default function SignUp({
             required
           />
 
-          <AuthInput
-            id="signup-email"
-            inputRef={emailRef}
-            label={t("email")}
-            type="email"
-            value={values.email}
-            onChange={(event) => updateField("email", event.target.value)}
-            onBlur={() => handleBlur("email")}
-            error={touched.email ? fieldErrors.email : ""}
-            icon={<MdEmail />}
-            placeholder="name@example.com"
-            autoComplete="email"
-            autoCapitalize="none"
-            spellCheck={false}
-            enterKeyHint="next"
-            disabled={loading}
-            required
-          />
-
             <AuthInput
               id="signup-phone"
               inputRef={phoneRef}
@@ -614,104 +473,20 @@ export default function SignUp({
               required
             />
 
-            <div>
-              <AuthSelect
-                id="signup-governorate"
-                selectRef={governorateRef}
-                label={t("governorate")}
-                options={governorates}
-                value={selectedGovernorate}
-                onChange={(option) => {
-                  setSelectedGovernorate(option);
-                  setSelectedAreaId(null);
-                  setGeneralError("");
-                  if (touched.governorate) {
-                    setFieldErrors((previous) => ({
-                      ...previous,
-                      area: "",
-                      governorate: option ? "" : requiredMessage,
-                    }));
-                  }
-                }}
-                onBlur={() => {
-                  setTouched((previous) => ({
-                    ...previous,
-                    governorate: true,
-                  }));
-                  setFieldErrors((previous) => ({
-                    ...previous,
-                    governorate: selectedGovernorate
-                      ? ""
-                      : requiredMessage,
-                  }));
-                }}
-                error={
-                  touched.governorate ? fieldErrors.governorate : ""
-                }
-                isSearchable={false}
-                isLoading={governorateLoading}
-                isDisabled={loading || governorateLoadFailed}
-                placeholder={t("selectGovernorate")}
-                loadingMessage={() => t("loading")}
-                noOptionsMessage={() => t("no_data")}
-                required
-              />
-
-              {governorateLoadFailed ? (
-                <p className="mt-1.5 flex flex-wrap items-center gap-1 text-xs text-red-600">
-                  <span>{t("authGovernoratesLoadError")}</span>
-                  <button
-                    type="button"
-                    onClick={getGovernorate}
-                    className="rounded font-semibold underline underline-offset-2 hover:text-red-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
-                  >
-                    {t("retry")}
-                  </button>
-                </p>
-              ) : null}
-            </div>
-
-            {showAreaSelector ? (
-              <div className="flex flex-col gap-1.5 sm:col-span-2">
-                <DeliveryAreaSelect
-                  id="signup-area"
-                  areas={areas}
-                  value={selectedAreaId}
-                  onChange={(nextAreaId) => {
-                    setSelectedAreaId(nextAreaId ?? null);
-                    setGeneralError("");
-                    if (touched.area) {
-                      setFieldErrors((previous) => ({
-                        ...previous,
-                        area: nextAreaId ? "" : t("area_required"),
-                      }));
-                    }
-                  }}
-                  loading={areasLoading}
-                  error={areasError}
-                  onRetry={reloadAreas}
-                  disabled={loading}
-                  required
-                />
-                {touched.area && fieldErrors.area ? (
-                  <p role="alert" className="text-xs text-red-600">
-                    {fieldErrors.area}
-                  </p>
-                ) : null}
-              </div>
-            ) : null}
-
           <AuthInput
-            id="signup-address"
-            inputRef={addressRef}
-            label={t("address")}
-            value={values.address}
-            onChange={(event) => updateField("address", event.target.value)}
-            onBlur={() => handleBlur("address")}
-            error={touched.address ? fieldErrors.address : ""}
-            icon={<FaLocationDot />}
-            placeholder={t("authAddressPlaceholder")}
-            autoComplete="street-address"
+            id="signup-email"
+            inputRef={emailRef}
+            label={t("email")}
+            type="email"
+            value={values.email}
+            onChange={(event) => updateField("email", event.target.value)}
+            onBlur={() => handleBlur("email")}
+            error={touched.email ? fieldErrors.email : ""}
+            icon={<MdEmail />}
+            placeholder="name@example.com"
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
             enterKeyHint="next"
             disabled={loading}
             className="sm:col-span-2"
@@ -766,10 +541,6 @@ export default function SignUp({
           loading={loading}
           label={t("create_account")}
           loadingLabel={t("creating_account")}
-          disabled={
-            governorateLoading ||
-            (areasEnabled && Boolean(selectedGovernorate) && areasLoading)
-          }
         />
       </form>
 

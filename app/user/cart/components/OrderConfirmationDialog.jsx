@@ -25,6 +25,8 @@ export default function OrderConfirmationDialog({
   fulfillmentLabel,
   addressLabel,
   address,
+  addressDetailsLabel,
+  addressDetails,
   paymentMethodLabel,
   total,
 }) {
@@ -108,6 +110,12 @@ export default function OrderConfirmationDialog({
             <SummaryRow label={t("order_fulfillment")} value={fulfillmentLabel} />
           ) : null}
           <SummaryRow label={addressLabel} value={address} />
+          {addressDetails ? (
+            <SummaryRow
+              label={addressDetailsLabel || t("address")}
+              value={addressDetails}
+            />
+          ) : null}
           <SummaryRow
             label={t("payment_method")}
             value={paymentMethodLabel}

@@ -93,7 +93,7 @@ export function AuthInput({
       className={className}
     >
       <div
-        className={`flex min-h-[44px] w-full items-center gap-2 rounded-lg border bg-white ps-3 pe-2 shadow-sm transition ${
+        className={`flex min-h-[38px] w-full items-center gap-2 rounded-lg border bg-white ps-3 pe-2 shadow-sm transition ${
           error
             ? "border-red-500 ring-2 ring-red-100"
             : "border-gray-300 focus-within:border-[#d63b4d] focus-within:ring-2 focus-within:ring-[#fbe3e7]"
@@ -103,7 +103,7 @@ export function AuthInput({
           id={id}
           ref={inputRef}
           type={resolvedType}
-          className="h-11 min-w-0 flex-1 bg-transparent text-sm text-gray-900 outline-none placeholder:text-gray-400 disabled:cursor-not-allowed disabled:text-gray-500"
+          className="h-9 min-w-0 flex-1 bg-transparent text-sm text-gray-900 outline-none placeholder:text-gray-400 disabled:cursor-not-allowed disabled:text-gray-500"
           {...inputProps}
           {...authFieldA11yProps(id, error, hint)}
           aria-label={inputProps["aria-label"] || label}
@@ -122,7 +122,7 @@ export function AuthInput({
                 : t("showPassword") || "Show password"
             }
             aria-pressed={passwordVisible}
-            className="-me-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
+            className="-me-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-gray-500 transition hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
           >
             {passwordVisible ? (
               <FaEye className="h-4 w-4" aria-hidden="true" />
@@ -132,7 +132,7 @@ export function AuthInput({
           </button>
         ) : icon ? (
           <span
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center text-gray-500"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center text-gray-500"
             aria-hidden="true"
           >
             {icon}

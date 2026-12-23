@@ -415,14 +415,14 @@ export default function Header() {
       <hr
         className="h-px border-0 bg-gray-600"
       />
-      <div className="w-full flex items-center px-5 py-2.5 justify-between flex-wrap gap-y-2 min-w-0 lg:gap-3">
-        <button onClick={toggleMenu} aria-label={t("open_menu")} className="text-white text-3xl xs:block lg:hidden">
+      <div className="w-full flex items-center px-3 py-2.5 justify-between flex-wrap gap-y-2 min-w-0 sm:px-5 lg:gap-3">
+        <button onClick={toggleMenu} aria-label={t("open_menu")} className="shrink-0 text-white text-3xl xs:block lg:hidden">
           <PiListBold />
         </button>
-        <div className="flex min-w-0 items-center gap-3 lg:flex-1">
+        <div className="flex min-w-0 items-center gap-2 lg:flex-1 lg:gap-3">
           <Link prefetch={false} href="/" className="flex shrink-0 justify-center items-center ">
 
-            <span className="relative w-12 h-12 ">
+            <span className="relative h-10 w-10 sm:h-12 sm:w-12">
               <Image
                 src="/Images/logo.png"
                 alt={t("logo_alt")}
@@ -433,7 +433,7 @@ export default function Header() {
               />
             </span>
             <div className="cursor-pointer min-w-0">
-              <span className="text-3xl  text-white font-bold ">
+              <span className="whitespace-nowrap text-lg text-white font-bold sm:text-2xl lg:text-3xl">
                 {t("alfa_group")}
               </span>
             </div>
@@ -592,6 +592,46 @@ export default function Header() {
 
             <button
               type="button"
+              onClick={() => {
+                if (isAdmin || isAdminSession()) {
+                  toast.info(t("adminActionUnavailable"));
+                  return;
+                }
+                setIsCartOpen(true);
+              }}
+              aria-disabled={isAdmin}
+              aria-label={
+                isAdmin
+                  ? t("adminActionUnavailable")
+                  : `${t("cart")}: ${cartCountLabel} - ${formattedNetTotal}`
+              }
+              title={isAdmin ? t("adminActionUnavailable") : undefined}
+              className={`xs:flex lg:hidden shrink-0 items-center gap-1 rounded-full border border-white/10 bg-white/5 py-0.5 ps-0.5 pe-1.5 text-white transition ${
+                isAdmin
+                  ? "cursor-not-allowed opacity-60"
+                  : "hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              }`}
+            >
+              <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white/10">
+                <MdOutlineShoppingCart className="h-5 w-5" aria-hidden="true" />
+                {!isAdmin && itemNum > 0 ? (
+                  <span className="absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#e14a5c] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-[#0d0625]">
+                    {itemNum > 99 ? "99+" : itemNum}
+                  </span>
+                ) : null}
+              </span>
+              <span className="flex min-w-0 flex-col items-start leading-tight whitespace-nowrap">
+                <span className="text-[11px] font-bold tabular-nums text-[#E76E7D]">
+                  {isAdmin ? t("dashboard") : formattedNetTotal}
+                </span>
+                <span className="text-[9px] font-medium tabular-nums text-white/65">
+                  {isAdmin ? t("admin") : cartCountLabel}
+                </span>
+              </span>
+            </button>
+
+            <button
+              type="button"
               aria-label={
                 isAdmin
                   ? t("dashboard")
@@ -599,7 +639,7 @@ export default function Header() {
                     ? t("personalAccount")
                     : t("login") + " / " + t("register")
               }
-              className="xs:flex lg:hidden items-center gap-1 rounded p-1 transition hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+              className="xs:flex lg:hidden shrink-0 items-center gap-1 rounded p-1 transition hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
               onClick={() => {
                 if (isAdmin) {
                   navigate.push("/admin/Dashboard");
@@ -619,7 +659,7 @@ export default function Header() {
           </div>
         </div>
       </div>
-      <div className="relative mx-6 mb-3 flex h-10 items-center justify-start overflow-hidden rounded-full border border-white/25 bg-white/15 p-0 shadow-[0_8px_24px_-16px_rgba(0,0,0,0.65)] backdrop-blur-md transition-colors focus-within:border-[#E76E7D]/70 focus-within:bg-white/20 focus-within:shadow-[0_0_0_3px_rgba(231,110,125,0.18)] lg:hidden">
+      <div className="relative mx-4 mb-5 flex h-10 items-center justify-start overflow-hidden rounded-full border border-white/25 bg-white/15 p-0 shadow-[0_8px_24px_-16px_rgba(0,0,0,0.65)] backdrop-blur-md transition-colors focus-within:border-[#E76E7D]/70 focus-within:bg-white/20 focus-within:shadow-[0_0_0_3px_rgba(231,110,125,0.18)] sm:mx-6 lg:hidden">
         <button
           className="flex h-full w-14 shrink-0 items-center justify-center border-e border-white/15 bg-[radial-gradient(circle_at_30%_25%,#ff8b98_0%,#d63b4d_48%,#a91d35_100%)] text-white transition duration-200 hover:brightness-110 active:brightness-95 focus:outline-none focus-visible:brightness-110"
           aria-label={t("search")}

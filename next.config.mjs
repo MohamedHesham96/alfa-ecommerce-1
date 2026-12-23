@@ -1,4 +1,25 @@
 /** @type {import('next').NextConfig} */
+function isLoopbackUrl(value) {
+  try {
+    const hostname = new URL(value).hostname.toLowerCase();
+    return ["localhost", "127.0.0.1", "::1", "[::1]"].includes(hostname);
+  } catch {
+    return false;
+  }
+}
+
+// In local development the browser must call the backend through the host's
+// LAN address when the storefront is opened from another device. Keep
+// production/e2e builds unchanged and preserve any non-loopback override.
+const configuredApiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL || "";
+if (
+  process.env.NODE_ENV === "development" &&
+  (!configuredApiBaseUrl || isLoopbackUrl(configuredApiBaseUrl))
+) {
+  process.env.NEXT_PUBLIC_API_BASE_URL =
+    process.env.NEXT_PUBLIC_DEV_API_BASE_URL || "http://192.168.1.33:8787";
+}
+
 const imageEnvOrigins = [
   process.env.NEXT_PUBLIC_API_BASE_URL,
   process.env.NEXT_PUBLIC_API_IMAGE_BASE_URL,
@@ -83,6 +104,8 @@ if (allowsLocalImageIP) {
 }
 
 const nextConfig = {
+  // Allow LAN hosts to load dev-only assets/HMR when testing from another device.
+  allowedDevOrigins: ["192.168.1.33", "192.168.1.5"],
   // Release builds use a separate output dir and standalone output so a new
   // build never touches the .next directory served by the live process.
   distDir: process.env.NEXT_DIST_DIR || ".next",
