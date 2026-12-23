@@ -16,6 +16,7 @@ import {
 } from "../../../../utils/requestsUtils";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
+import { useRefresh } from "../../../../context/refreshContext";
 import CartTable from "./CartTable";
 import Select from "react-select";
 import Link from "next/link";
@@ -64,6 +65,7 @@ function isValidMetaCartLine(line) {
 
 export default function Cart({ setShowSignIn }) {
   const { t, locale } = useLanguage();
+  const { triggerRefresh } = useRefresh();
   const { isOnline } = usePwa();
   const [items, setItems] = useState([]);
   const [loadError, setLoadError] = useState(false);
@@ -493,6 +495,7 @@ export default function Cart({ setShowSignIn }) {
         await deleteRequest(
           `/api/shopCarts/deleteLine/${itemLineId}`,
           t("message"),
+          { suppressSuccessToast: true },
         );
       } else {
         let cart = JSON.parse(localStorage.getItem("cart") || "[]");
@@ -505,6 +508,7 @@ export default function Cart({ setShowSignIn }) {
       return;
     }
     getProductInCart();
+    triggerRefresh();
   };
 
   const changeQuantity = async (itemLineId, itemId, newQuantity) => {
@@ -587,6 +591,7 @@ export default function Cart({ setShowSignIn }) {
       return;
     }
     getProductInCart({ silent: true });
+    triggerRefresh();
   };
   const placeOrder = async () => {
     // Guard the in-flight window (double confirm clicks) before the request.
@@ -641,6 +646,11 @@ export default function Cart({ setShowSignIn }) {
               // Meta tracking must never block the order navigation.
             }
           }
+          // The order cleared the cart on the server. Notify the persistent
+          // header/bottom-nav (which live outside this page) so their cart
+          // badge and drawer refetch the now-empty cart instead of keeping
+          // the pre-checkout totals.
+          triggerRefresh();
           navigate.push("/user/ordershistory");
         } else {
           toast.error(t("noProductsInCart"));

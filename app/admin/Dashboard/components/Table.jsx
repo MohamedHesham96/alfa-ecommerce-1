@@ -9,6 +9,7 @@ import { useNamePageInAdminContext } from "../../../../context/namePageInAdmin.j
 import { DataTable } from "../../components/data-table";
 import StatusBadge from "../../components/ui/StatusBadge";
 import { createDashboardColumns } from "../../config/dashboardTable.config";
+import { formatEnglishDateTime } from "../../../../utils/dateTime";
 import { useDashboardSummary } from "../context/DashboardSummaryContext";
 
 export default function RecentOrders_table() {
@@ -42,10 +43,7 @@ export default function RecentOrders_table() {
   });
 
   const renderMobileCard = (order) => {
-    const date = new Date(order.createdDate);
-    const dateOnly = Number.isNaN(date.getTime())
-      ? "--"
-      : date.toLocaleDateString("en-GB");
+    const dateOnly = formatEnglishDateTime(order.createdDate, "--");
     return (
       <div
         key={order.orderId}

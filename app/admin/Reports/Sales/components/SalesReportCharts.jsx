@@ -46,7 +46,7 @@ function shortDate(value, locale) {
   if (!value) return "";
   const [year, month, day] = value.split("-").map(Number);
   if (!year || !month || !day) return value;
-  return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", {
+  return new Intl.DateTimeFormat("en-US", {
     day: "2-digit",
     month: "short",
     timeZone: "UTC",
@@ -449,7 +449,7 @@ export function TopProductsCard({ summary, onDrillDown }) {
 }
 
 function weekdayLabels(locale) {
-  const formatter = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", {
+  const formatter = new Intl.DateTimeFormat("en-US", {
     weekday: "short",
     timeZone: "UTC",
   });

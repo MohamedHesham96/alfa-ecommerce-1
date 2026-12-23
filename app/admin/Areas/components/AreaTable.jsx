@@ -13,6 +13,7 @@ import {
 import { DataTable, DataTableToolbar } from "../../components/data-table";
 import { useServerDataTable } from "../../hooks/useServerDataTable";
 import { createAreaColumns } from "../../config/areasTable.config";
+import { formatEnglishDateTime } from "../../../../utils/dateTime";
 
 const PAGE_SIZE = 15;
 
@@ -153,15 +154,12 @@ export default function AreaTable({ onCreate, onEdit }) {
       {area.createdDate || area.modifiedDate ? (
         <p className="mt-2 text-[11px] text-[var(--admin-muted)]">
           {t("created_date")}:{" "}
-          {area.createdDate
-            ? new Date(area.createdDate).toLocaleDateString(
-                locale === "ar" ? "ar-EG" : "en-GB",
-              )
-            : "--"}
+          {formatEnglishDateTime(area.createdDate, "--")}
           {area.modifiedDate
-            ? ` · ${t("updated_date")}: ${new Date(
+            ? ` · ${t("updated_date")}: ${formatEnglishDateTime(
                 area.modifiedDate,
-              ).toLocaleDateString(locale === "ar" ? "ar-EG" : "en-GB")}`
+                "--",
+              )}`
             : ""}
         </p>
       ) : null}

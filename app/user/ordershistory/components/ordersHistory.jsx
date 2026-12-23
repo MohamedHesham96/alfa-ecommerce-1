@@ -23,6 +23,7 @@ import { postRequest } from "../../../../utils/requestsUtils";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { useIdContext } from "../../../../context/idContext";
 import { getThumbnailUrl } from "../../../../utils/functions";
+import { formatEnglishDateTime } from "../../../../utils/dateTime";
 import Pagination from "../../search/[searchInput]/components/Pagination";
 
 const PAGE_SIZE = 5;
@@ -81,11 +82,11 @@ function ItemThumbnail({ src, alt }) {
           alt={alt}
           width={56}
           height={56}
-          className="h-full w-full object-contain p-1"
+          className="h-full w-full object-contain p-0.5"
           onError={() => setFailed(true)}
         />
       ) : (
-        <FiPackage className="text-xl text-gray-300" aria-hidden="true" />
+        <FiPackage className="text-base text-gray-300" aria-hidden="true" />
       )}
     </span>
   );
@@ -179,13 +180,7 @@ export default function OrdersHistory() {
     );
   };
 
-  const formatDate = (value) => {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "—";
-    return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", {
-      dateStyle: "medium",
-    }).format(date);
-  };
+  const formatDate = (value) => formatEnglishDateTime(value, "—", locale);
 
   const hasActiveQuery = Boolean(appliedSearch) || Boolean(state);
   const imageBase = process.env.NEXT_PUBLIC_API_IMAGE_BASE_URL || "";
@@ -348,7 +343,7 @@ export default function OrdersHistory() {
           )}
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {orders.map((order) => {
             const style =
               ORDER_STATE_STYLES[order.state] ?? DEFAULT_STATE_STYLE;
@@ -362,10 +357,10 @@ export default function OrdersHistory() {
             return (
               <article
                 key={order.orderId}
-                className="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm transition hover:shadow-md"
+                className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-md transition hover:shadow-lg"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 bg-gray-50/60 px-5 py-4">
-                  <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-gray-100 bg-gray-50/60 px-4 py-3">
+                  <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-gray-700 ring-1 ring-gray-200">
                       <FiHash aria-hidden="true" />
                       {order.code}
@@ -400,21 +395,23 @@ export default function OrdersHistory() {
                   </div>
 
                   <div className="text-start sm:text-end">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
+                    <p className="text-xs font-semibold uppercase leading-none tracking-wide text-gray-400">
                       {t("Total")}
                     </p>
-                    <p className="text-lg font-bold text-[#da643b]">
+                    <p className="mt-1 text-lg font-bold leading-tight text-[#da643b]">
                       {formatMoney(order.netTotal ?? order.total)}{" "}
                       {t("currency")}
                     </p>
                   </div>
                 </div>
 
-                <div className="grid gap-5 px-5 py-5 lg:grid-cols-[1fr_auto] lg:items-end">
+                <div className="flex flex-col gap-3 px-4 py-3">
                   <div className="min-w-0">
                     <div
-                      className={`grid gap-3 ${
-                        previewItems.length > 1 ? "sm:grid-cols-2" : ""
+                      className={`grid gap-2 ${
+                        previewItems.length > 1
+                          ? "sm:grid-cols-2 lg:grid-cols-3"
+                          : ""
                       }`}
                     >
                       {previewItems.map((itemLine) => {
@@ -434,17 +431,17 @@ export default function OrdersHistory() {
                             key={itemLine.itemLineId ?? item?.itemId}
                             type="button"
                             onClick={() => openProduct(item)}
-                            className="flex min-w-0 items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50/60 p-2.5 text-start transition hover:border-[#CD4354]/30 hover:bg-[#fff5f6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CD4354]/30"
+                            className="flex min-w-0 items-center gap-2 rounded-xl border border-gray-100 bg-gray-50/60 p-1.5 text-start transition hover:border-[#CD4354]/30 hover:bg-[#fff5f6] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CD4354]/30"
                           >
                             <ItemThumbnail
                               src={imageUrl}
                               alt={itemName || ""}
                             />
                             <span className="min-w-0">
-                              <span className="line-clamp-2 block text-xs font-bold text-gray-800 sm:text-sm">
+                              <span className="line-clamp-1 block text-sm font-semibold text-gray-800">
                                 {itemName || "—"}
                               </span>
-                              <span className="mt-1 block text-[11px] text-gray-500">
+                              <span className="mt-0.5 block text-[13px] text-gray-500">
                                 {t("quantity")}:{" "}
                                 <span className="font-semibold text-gray-700">
                                   {itemLine.quantity}
@@ -457,12 +454,14 @@ export default function OrdersHistory() {
                     </div>
 
                     {remainingItems > 0 ? (
-                      <p className="mt-2 text-xs font-semibold text-gray-500">
+                      <p className="mt-1.5 text-sm font-semibold text-gray-500">
                         +{remainingItems} {t("more_items")}
                       </p>
                     ) : null}
+                  </div>
 
-                    <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-500">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-500">
                       <span>
                         {t("items_in_order")}:{" "}
                         <span className="font-semibold text-gray-700">
@@ -478,18 +477,18 @@ export default function OrdersHistory() {
                         </span>
                       ) : null}
                     </div>
-                  </div>
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      navigate.push(`/user/orderdetails/${order.orderId}`)
-                    }
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#E76E7D] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#CD4354] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CD4354]/40 lg:w-auto"
-                  >
-                    {t("orderDetails")}
-                    <DetailsArrow aria-hidden="true" />
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        navigate.push(`/user/orderdetails/${order.orderId}`)
+                      }
+                      className="inline-flex w-full items-center justify-center gap-1.5 self-end rounded-full bg-[#E76E7D] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#CD4354] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#CD4354]/40 sm:w-auto sm:self-center"
+                    >
+                      {t("orderDetails")}
+                      <DetailsArrow aria-hidden="true" />
+                    </button>
+                  </div>
                 </div>
               </article>
             );

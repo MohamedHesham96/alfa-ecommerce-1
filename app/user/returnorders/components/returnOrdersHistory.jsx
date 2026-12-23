@@ -21,6 +21,7 @@ import { postRequest } from "../../../../utils/requestsUtils";
 import { useLanguage } from "../../../../context/LanguageContext";
 import { useIdContext } from "../../../../context/idContext";
 import { getThumbnailUrl } from "../../../../utils/functions";
+import { formatEnglishDateTime } from "../../../../utils/dateTime";
 import Pagination from "../../search/[searchInput]/components/Pagination";
 
 const PAGE_SIZE = 5;
@@ -180,13 +181,7 @@ export default function ReturnOrders() {
     );
   };
 
-  const formatDate = (value) => {
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return "—";
-    return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-GB", {
-      dateStyle: "medium",
-    }).format(date);
-  };
+  const formatDate = (value) => formatEnglishDateTime(value, "—", locale);
 
   const hasActiveQuery = Boolean(appliedSearch) || Boolean(state);
   const imageBase = process.env.NEXT_PUBLIC_API_IMAGE_BASE_URL || "";

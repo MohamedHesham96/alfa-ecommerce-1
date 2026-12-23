@@ -3,6 +3,7 @@ import Select from "react-select";
 
 import type { ReturnOrderRow } from "../types/api.types";
 import StatusBadge from "../components/ui/StatusBadge";
+import { formatEnglishDateTime } from "../../../utils/dateTime";
 
 interface ReturnColumnActions {
   t: (key: string) => string;
@@ -44,10 +45,7 @@ const RETURN_STATE_TONES: Record<string, string> = {
 };
 
 export function formatReturnDate(value?: string | null) {
-  if (!value) return "--";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "--";
-  return date.toLocaleDateString("en-GB");
+  return formatEnglishDateTime(value, "--");
 }
 
 export function ReturnStateFilter({

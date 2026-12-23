@@ -3,6 +3,7 @@ import { ImBlocked } from "react-icons/im";
 
 import type { AdminUserRow } from "../types/api.types";
 import StatusBadge from "../components/ui/StatusBadge";
+import { formatEnglishDateTime } from "../../../utils/dateTime";
 
 interface AccountColumnActions {
   mode: "admin" | "user";
@@ -13,10 +14,7 @@ interface AccountColumnActions {
 }
 
 function formatDate(value?: string | null) {
-  if (!value) return "--";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "--";
-  return date.toLocaleDateString("en-GB");
+  return formatEnglishDateTime(value, "--");
 }
 
 function initials(name: string) {

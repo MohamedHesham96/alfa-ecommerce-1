@@ -620,7 +620,12 @@ export const deleteRequest = async (endpoint, message, options = {}) => {
   const send = async () => {
     const token = getToken();
     const response = await request(token);
-    if (response.data?.message) if (response.data?.message) toast.success(response.data.message);
+    if (
+      !options.suppressSuccessToast &&
+      response.data?.message
+    ) {
+      toast.success(response.data.message);
+    }
     invalidateCatalogAfterAdminChange(endpoint);
     return response.data;
   };

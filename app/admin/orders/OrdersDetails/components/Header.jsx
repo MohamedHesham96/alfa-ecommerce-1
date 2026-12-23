@@ -10,6 +10,7 @@ import { GiMoneyStack } from "react-icons/gi";
 import { useLanguage } from "../../../../../context/LanguageContext";
 import { useAppConfig } from "../../../../../context/AppConfigContext";
 import { postRequest } from "../../../../../utils/requestsUtils.js";
+import { formatEnglishDateTime } from "../../../../../utils/dateTime";
 import { useOrderDetailsContext } from "../../../../../context/orderDetailsContext.jsx";
 import StatusBadge from "../../../components/ui/StatusBadge";
 
@@ -22,10 +23,7 @@ export default function Orders_Details({ orderId, orderType }) {
     useOrderDetailsContext();
   const { orderSummary } = useOrderDetailsContext();
 
-  const date = new Date(selectedOrderDate);
-  const fullDateTime = Number.isNaN(date.getTime())
-    ? "--"
-    : date.toLocaleDateString("en-GB");
+  const fullDateTime = formatEnglishDateTime(selectedOrderDate, "--", locale);
   const router = useRouter();
   const isArabic = locale === "ar";
   const BackIcon = isArabic ? FiArrowRight : FiArrowLeft;

@@ -13,7 +13,7 @@ export default function CartDrawer({
   items = [],
   netTotal = 0,
   itemNum = 0,
-  shippingCost = 0,
+  totalDiscount = 0,
   onRemove,
   onQuantityChange,
   freeShippingThreshold = null,
@@ -62,6 +62,7 @@ export default function CartDrawer({
       Math.round((netTotal / freeShippingThresholdNum) * 100),
     )
     : 0;
+  const discountAmount = Math.abs(Number(totalDiscount) || 0);
 
   const handleQuantityChange = async (item, product, newQuantity) => {
     if (!onQuantityChange) return;
@@ -93,18 +94,19 @@ export default function CartDrawer({
           }`}
       >
         {/* Header */}
-        <header className="flex items-center justify-between border-b border-gray-200 px-5 py-4">
-          <h2 className="text-lg font-semibold text-gray-900">
-            {t("shoppingCart")}{" "}
+        <header className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+          <h2 className="flex items-center gap-2 text-lg font-bold text-gray-900">
+            {t("shoppingCart")}
             {itemNum > 0 && (
-              <span className="text-sm font-normal text-gray-400">
-                ({itemNum})
+              <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-[#FCE8EC] px-2 py-0.5 text-xs font-bold leading-none text-[#CD4354]">
+                {itemNum}
               </span>
             )}
           </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="flex items-center gap-1 text-sm font-medium text-gray-500 transition-colors hover:text-gray-800"
+            className="flex items-center gap-1 rounded-full px-2 py-1 text-sm font-medium text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800"
           >
             <MdClose className="h-5 w-5" />
             {t("close")}
@@ -112,34 +114,45 @@ export default function CartDrawer({
         </header>
 
         {/* Products (scrollable) */}
-        <div className="flex-1 overflow-y-auto">
+        <div className="flex-1 overflow-y-auto bg-gray-50/60 px-4 py-3">
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 p-8 text-center">
-              <MdClose className="h-10 w-10 text-gray-300" />
+              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gray-100 text-gray-400">
+                <MdClose className="h-8 w-8" />
+              </span>
               <p className="text-sm text-gray-500">{t("noProductsInCart")}</p>
             </div>
           ) : (
-            <ul className="divide-y divide-gray-100">
+            <ul className="flex flex-col gap-2.5">
               {items.map((item, index) => {
                 const product = getProduct(item);
                 const price = product?.unitPrice
                   ? product.unitPrice
                   : product?.price;
+                const oldPrice = product?.oldUnitPrice ?? product?.oldPrice;
+                const hasDiscount =
+                  price != null &&
+                  oldPrice != null &&
+                  Number(oldPrice) > 0 &&
+                  Number(oldPrice) > Number(price || 0);
                 const thumb = getThumb(product);
                 const lineId = item.itemLineId ?? null;
                 const isPending = pendingLineId !== null && pendingLineId === lineId;
                 const canDecrease = Number(item.quantity) > 1;
 
                 return (
-                  <li key={index} className="flex gap-3 p-4">
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gray-100">
+                  <li
+                    key={index}
+                    className="flex items-start gap-2.5 rounded-xl border border-gray-200 bg-white p-2.5 shadow-sm"
+                  >
+                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-100 bg-gray-50 p-1">
                       {thumb ? (
                         <Image
                           alt=""
                           src={thumb}
-                          width={70}
-                          height={70}
-                          className="h-full w-full object-fill"
+                          width={64}
+                          height={64}
+                          className="h-full w-full object-contain"
                         />
                       ) : (
                         <span className="text-3xl text-gray-300">
@@ -147,26 +160,25 @@ export default function CartDrawer({
                         </span>
                       )}
                     </div>
-                    <div>
-                    </div>
-                    <div className="flex min-w-0 flex-1 flex-col">
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                       <div className="flex items-start justify-between gap-2">
-                        <h3 className="font-medium text-gray-900 leading-snug break-words">
+                        <h3 className="break-words text-sm font-semibold leading-snug text-gray-900">
                           {getName(product)}
                         </h3>
                         <button
+                          type="button"
                           onClick={() =>
                             onRemove && onRemove(item.itemLineId, product?.itemId)
                           }
                           aria-label={t("remove") || "Remove"}
-                          className="shrink-0 -mt-1 text-xl leading-none text-gray-400 transition-colors hover:text-red-500"
+                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-lg leading-none text-gray-400 transition-colors hover:bg-red-50 hover:text-red-500"
                         >
                           ×
                         </button>
                       </div>
 
-                      <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-                        <div className="inline-flex items-center gap-1 rounded-full border border-gray-200 bg-white px-1.5 py-1 text-gray-700">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="inline-flex items-center gap-0.5 rounded-full border border-gray-200 bg-gray-50 p-0.5 text-gray-700">
                           <button
                             type="button"
                             disabled={!canDecrease || isPending}
@@ -174,14 +186,15 @@ export default function CartDrawer({
                             onClick={() =>
                               handleQuantityChange(item, product, Number(item.quantity) - 1)
                             }
-                            className="flex h-6 w-6 items-center justify-center rounded-full text-base leading-none font-bold text-gray-500 transition-colors hover:bg-gray-100 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-gray-500"
+                            className="flex h-5 w-5 items-center justify-center rounded-full text-sm font-bold leading-none text-gray-500 transition-colors hover:bg-white hover:text-[#CD4354] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-gray-500"
                           >
                             −
                           </button>
 
                           <span
-                            className={`min-w-6 text-center text-sm font-medium ${isPending ? "text-gray-400" : "text-gray-900"
-                              }`}
+                            className={`min-w-5 text-center text-xs font-semibold ${
+                              isPending ? "text-gray-400" : "text-gray-900"
+                            }`}
                           >
                             {item.quantity}
                           </span>
@@ -193,13 +206,20 @@ export default function CartDrawer({
                             onClick={() =>
                               handleQuantityChange(item, product, Number(item.quantity) + 1)
                             }
-                            className="flex h-6 w-6 items-center justify-center rounded-full text-base leading-none font-bold text-gray-500 transition-colors hover:bg-gray-100 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-gray-500"
+                            className="flex h-5 w-5 items-center justify-center rounded-full text-sm font-bold leading-none text-gray-500 transition-colors hover:bg-white hover:text-[#CD4354] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-gray-500"
                           >
                             +
                           </button>
                         </div>
-                        <span className="text-sm font-semibold text-[#CD4354]">
-                          {formatPrice(price)} {t("currency")}
+                        <span className="flex shrink-0 flex-col items-end gap-0.5">
+                          {hasDiscount ? (
+                            <span className="whitespace-nowrap text-xs font-medium text-gray-400 line-through">
+                              {formatPrice(oldPrice)} {t("currency")}
+                            </span>
+                          ) : null}
+                          <span className="whitespace-nowrap text-sm font-bold text-[#CD4354]">
+                            {formatPrice(price)} {t("currency")}
+                          </span>
                         </span>
                       </div>
                     </div>
@@ -211,41 +231,57 @@ export default function CartDrawer({
         </div>
 
         {/* Fixed bottom summary */}
-        <footer className="border-t border-gray-200 bg-white px-5 py-4">
+        <footer className="border-t border-gray-100 bg-white px-4 pb-3 pt-3 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
           {!isOnline ? (
             <p className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-900">
               {userId ? t("pwa_cart_offline_error") : t("pwa_cart_local_note")}
             </p>
           ) : null}
- <div className="mb-4 flex items-center justify-between">
-            <span className=" font-semibold">{t("shippingCost")}</span>
-             <span className=" font-bold ">
-              {items.length === 0 ? 0: formatPrice(shippingCost)} {t("currency")}
-            </span>
-          </div>
-          <div className="mb-4 flex items-center justify-between">
-            <span className="text-xl font-semibold">{t("subtotal")}</span>
-             <span className="text-xl font-bold text-[#CD4354]">
-              {items.length === 0 ? 0: formatPrice(netTotal)} {t("currency")}
-            </span>
+          {/* Shipping cost is intentionally hidden in the cart drawer. */}
+          <div className="mb-3 border-b border-dashed border-gray-200 pb-3">
+            {discountAmount > 0 ? (
+              <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                <span className="text-sm font-semibold text-gray-900">
+                  {t("totalDiscount")}
+                </span>
+                <span className="text-lg font-bold tabular-nums text-emerald-600">
+                  <span dir="ltr" className="inline-block">
+                    -{formatPrice(discountAmount)}
+                  </span>{" "}
+                  <span className="text-xs font-semibold">{t("currency")}</span>
+                </span>
+              </div>
+            ) : null}
+            <div className="flex items-baseline justify-between gap-3">
+              <span className="text-sm font-semibold text-gray-900">
+                {t("Total")}
+              </span>
+              <span className="text-xl font-bold tabular-nums text-[#CD4354]">
+                {items.length === 0 ? 0 : formatPrice(netTotal)}{" "}
+                <span className="text-xs font-semibold">{t("currency")}</span>
+              </span>
+            </div>
           </div>
 
-          <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={() => {
                 onClose && onClose();
                 navigate.push(viewCartHref);
               }}
-              className="flex w-full items-center justify-center rounded-full border border-gray-300 px-4 py-3 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50"
+              className="flex flex-1 items-center justify-center rounded-xl border border-gray-300 bg-white px-3 py-2 text-xs font-semibold text-gray-700 transition-colors hover:bg-gray-50"
             >
               {t("view_cart")}
             </button>
             <button
-            onClick={onClose}
-              className={`flex w-full items-center justify-center rounded-full px-4 py-3 text-sm font-semibold text-white transition-colors ${items.length === 0
+              type="button"
+              onClick={onClose}
+              className={`flex flex-1 items-center justify-center rounded-xl px-3 py-2 text-xs font-semibold text-white transition-colors ${
+                items.length === 0
                   ? "cursor-not-allowed bg-gray-300"
                   : "bg-[#E76E7D] hover:bg-[#CD4354]"
-                }`}
+              }`}
             >
               {t("continueShopping")}
             </button>

@@ -7,6 +7,7 @@ import { useLanguage } from "../../../../context/LanguageContext";
 import { useRouter } from "next/navigation";
 import { FaCheck } from "react-icons/fa";
 import { getThumbnailUrl } from "../../../../utils/functions";
+import { formatEnglishDateTime } from "../../../../utils/dateTime";
 import { GiMoneyStack } from "react-icons/gi";
 import { TfiTimer } from "react-icons/tfi";
 
@@ -129,26 +130,7 @@ export default function OrderDetails({ returnOrderId }) {
     }
   }, [orderSummary.state]);
 
-  const formatNumericDate = (value) => {
-    if (!value) return "";
-    const parsed = new Date(value);
-    if (Number.isNaN(parsed.getTime())) return "";
-    const year = parsed.getFullYear();
-    const month = String(parsed.getMonth() + 1).padStart(2, "0");
-    const day = String(parsed.getDate()).padStart(2, "0");
-    const rawHours = parsed.getHours();
-    const hours = String(rawHours % 12 || 12).padStart(2, "0");
-    const minutes = String(parsed.getMinutes()).padStart(2, "0");
-    const suffix =
-      locale === "ar"
-        ? rawHours >= 12
-          ? "م"
-          : "ص"
-        : rawHours >= 12
-          ? "PM"
-          : "AM";
-    return `${year}/${month}/${day} ${hours}:${minutes} ${suffix}`;
-  };
+  const formatNumericDate = (value) => formatEnglishDateTime(value, "", locale);
   const dateOnly = formatNumericDate(orderSummary.createdDate);
   const formatStepDate = (value) => formatNumericDate(value) || null;
   const currentStep = Number(activeStep) || 0;
@@ -510,14 +492,14 @@ export default function OrderDetails({ returnOrderId }) {
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-4">
                   <span className="text-sm text-gray-600">{t("price")}</span>
-                  <span className="text-sm font-semibold text-gray-900">
+                  <span className="text-base font-semibold text-gray-900">
                     {unitPrice.toLocaleString("en-US")} {t("currency")}
                   </span>
                 </div>
 
                 <div className="flex items-center justify-between gap-4">
                   <span className="text-sm text-gray-600">{t("quantity")}</span>
-                  <span className="text-sm font-semibold text-gray-900">
+                  <span className="text-base font-semibold text-gray-900">
                     {quantity.toLocaleString("en-US")}
                   </span>
                 </div>
@@ -526,7 +508,7 @@ export default function OrderDetails({ returnOrderId }) {
                   <span className="text-base font-bold text-gray-900">
                     {t("refundAmount")}
                   </span>
-                  <span className="text-lg font-bold text-[#e14a5c] md:text-xl">
+                  <span className="text-xl font-bold text-[#e14a5c] md:text-2xl">
                     {refundAmount.toLocaleString("en-US")} {t("currency")}
                   </span>
                 </div>

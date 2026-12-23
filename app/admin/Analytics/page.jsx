@@ -192,7 +192,8 @@ export default function WebsiteAnalyticsPage() {
   const updatedLabel = (() => {
     if (!summary?.generatedAt) return "";
     try {
-      const time = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", {
+      const time = new Intl.DateTimeFormat("en-US", {
+        dateStyle: "short",
         timeStyle: "short",
         timeZone: summary.timezone || undefined,
       }).format(new Date(summary.generatedAt));

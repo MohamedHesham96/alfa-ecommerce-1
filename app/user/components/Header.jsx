@@ -53,6 +53,7 @@ export default function Header() {
   const navigate = useRouter();
   const [netTotal, setNetTotal] = useState(0);
   const [shippingCost, setShippingCost] = useState(0);
+  const [totalDiscount, setTotalDiscount] = useState(0);
   const [searchInput, setSearchInput] = useState();
   const { locale, setLocale } = useLanguage();
   const [username, setUsername] = useState();
@@ -119,6 +120,7 @@ export default function Header() {
         setItemLineCount(0);
         setCartItems([]);
         setShippingCost(0);
+        setTotalDiscount(0);
         return;
       }
       if (userId) {
@@ -142,6 +144,7 @@ export default function Header() {
         setItemLineCount(itemLines.length);
         setCartItems(itemLines);
         setShippingCost(hasLines ? Number(resData.shippingCost) || 0 : 0);
+        setTotalDiscount(hasLines ? Number(resData.totalDiscount) || 0 : 0);
       } else {
         const cart = JSON.parse(localStorage.getItem("cart") || "[]");
         setItemNum(
@@ -167,9 +170,18 @@ export default function Header() {
             return acc + price * Number(item.quantity || 0);
           }, 0);
           setNetTotal(total);
+          setTotalDiscount(
+            items.reduce((acc, item) => {
+              const unitPrice = Number(item.unitPrice ?? item.price ?? 0);
+              const oldUnitPrice = Number(item.oldUnitPrice ?? item.oldPrice ?? 0);
+              const discount = Math.max(oldUnitPrice - unitPrice, 0);
+              return acc + discount * Number(item.quantity || 0);
+            }, 0),
+          );
         } else {
           setCartItems([]);
           setNetTotal(0);
+          setTotalDiscount(0);
         }
       }
     } catch (err) {
@@ -186,6 +198,7 @@ export default function Header() {
         await deleteRequest(
           `/api/shopCarts/deleteLine/${itemLineId}`,
           t("message"),
+          { suppressSuccessToast: true },
         );
       } else {
         let cart = JSON.parse(localStorage.getItem("cart") || "[]");
@@ -668,6 +681,7 @@ export default function Header() {
         items={cartItems}
         netTotal={netTotal}
         itemNum={itemNum}
+        totalDiscount={totalDiscount}
         onRemove={deleteItemFormCart}
         onQuantityChange={changeQuantity}
         freeShippingThreshold={null}

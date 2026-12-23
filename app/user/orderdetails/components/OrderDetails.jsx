@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { FaBox, FaCheck, FaTruck } from "react-icons/fa";
 import { FiDownload } from "react-icons/fi";
 import { getThumbnailUrl } from "../../../../utils/functions";
+import { formatEnglishDateTime } from "../../../../utils/dateTime";
 import { TfiTimer } from "react-icons/tfi";
 import ProductReturnForm from './ProductReturnForm'
 import { useLanguage } from "../../../../context/LanguageContext";
@@ -157,26 +158,7 @@ export default function OrderDetails({ orderId }) {
     }
   }, [orderSummary.state]);
 
-  const formatNumericDate = (value) => {
-    if (!value) return "";
-    const parsed = new Date(value);
-    if (Number.isNaN(parsed.getTime())) return "";
-    const year = parsed.getFullYear();
-    const month = String(parsed.getMonth() + 1).padStart(2, "0");
-    const day = String(parsed.getDate()).padStart(2, "0");
-    const rawHours = parsed.getHours();
-    const hours = String(rawHours % 12 || 12).padStart(2, "0");
-    const minutes = String(parsed.getMinutes()).padStart(2, "0");
-    const suffix =
-      locale === "ar"
-        ? rawHours >= 12
-          ? "م"
-          : "ص"
-        : rawHours >= 12
-          ? "PM"
-          : "AM";
-    return `${year}/${month}/${day} ${hours}:${minutes} ${suffix}`;
-  };
+  const formatNumericDate = (value) => formatEnglishDateTime(value, "", locale);
   const dateOnly = formatNumericDate(orderSummary.createdDate);
   const formatStepDate = (value) => formatNumericDate(value) || null;
   const currentStep = Number(activeStep) || 0;
@@ -727,7 +709,7 @@ export default function OrderDetails({ orderId }) {
                       [{orderSummary.itemsNum}]
                     </span>
                   </span>
-                  <span className="text-sm font-semibold text-gray-900">
+                  <span className="text-base font-semibold text-gray-900">
                     {Number(orderSummary.total ?? 0).toLocaleString("en-US") +
                       " " +
                       t("currency")}
@@ -736,7 +718,7 @@ export default function OrderDetails({ orderId }) {
 
                 <div className="flex items-center justify-between gap-4">
                   <span className="text-sm text-gray-600">{t("shippingCost")}</span>
-                  <span className="text-sm font-semibold text-gray-900">
+                  <span className="text-base font-semibold text-gray-900">
                     {Number(orderSummary.shippingCost ?? 0).toLocaleString("en-US") +
                       " " +
                       t("currency")}
@@ -746,8 +728,8 @@ export default function OrderDetails({ orderId }) {
                 <div className="flex items-center justify-between gap-4">
                   <span className="text-sm text-gray-600">{t("totalDiscount")}</span>
                   <span
-                    className={`text-sm font-semibold ${
-                      discountNumber > 0 ? "text-[#e14a5c]" : "text-gray-900"
+                    className={`text-base font-semibold ${
+                      discountNumber > 0 ? "text-emerald-600" : "text-gray-900"
                     }`}
                   >
                     <span dir="ltr">{signedDiscount}</span> {t("currency")}
@@ -758,7 +740,7 @@ export default function OrderDetails({ orderId }) {
                   <span className="text-base font-bold text-gray-900">
                     {t("Total")}
                   </span>
-                  <span className="text-lg font-bold text-[#e14a5c] md:text-xl">
+                  <span className="text-xl font-bold text-[#e14a5c] md:text-2xl">
                     {orderSummary.totalOrder.toLocaleString("en-US") +
                       " " +
                       t("currency")}

@@ -1,4 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+
+const mockTriggerRefresh = jest.fn();
+const mockPush = jest.fn();
+
+jest.mock("next/navigation", () => ({
+  useRouter: () => ({ push: mockPush }),
+}));
 
 jest.mock("../context/LanguageContext", () => {
   const en = require("../public/locales/en.json");
@@ -24,8 +31,8 @@ jest.mock("../app/components/pwa/PwaProvider", () => ({
   usePwa: () => ({ isOnline: true }),
 }));
 
-jest.mock("next/navigation", () => ({
-  useRouter: () => ({ push: jest.fn() }),
+jest.mock("../context/refreshContext", () => ({
+  useRefresh: () => ({ triggerRefresh: mockTriggerRefresh, refreshKey: 0 }),
 }));
 
 jest.mock("next/link", () => {
@@ -76,7 +83,16 @@ jest.mock("react-select", () => {
 jest.mock("../app/user/cart/components/CartTable", () => () => null);
 jest.mock("../app/user/cart/components/FulfillmentOptions", () => () => null);
 jest.mock("../app/user/cart/components/DeliveryAddressSelector", () => () => null);
-jest.mock("../app/user/cart/components/OrderConfirmationDialog", () => () => null);
+jest.mock("../app/user/cart/components/OrderConfirmationDialog", () => {
+  return function MockOrderConfirmationDialog({ open, onConfirm }) {
+    if (!open) return null;
+    return (
+      <button type="button" onClick={onConfirm}>
+        confirm-order
+      </button>
+    );
+  };
+});
 jest.mock("../app/user/components/BankTransferDetails", () => () => null);
 jest.mock("../lib/pwa/criticalOperation", () => ({
   beginCriticalOperation: () => () => {},
@@ -96,7 +112,7 @@ jest.mock("../utils/requestsUtils", () => ({
 }));
 
 import Cart from "../app/user/cart/components/cart";
-import { getRequest } from "../utils/requestsUtils";
+import { getRequest, postRequest } from "../utils/requestsUtils";
 import { toast } from "react-toastify";
 import en from "../public/locales/en.json";
 
@@ -132,6 +148,8 @@ function cartResponse() {
 describe("cart payment method validation", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockTriggerRefresh.mockClear();
+    mockPush.mockClear();
     localStorage.setItem("id", "7");
     getRequest.mockImplementation((url) => {
       if (url === "/api/shopCarts") {
@@ -177,5 +195,33 @@ describe("cart payment method validation", () => {
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     expect(select).toHaveAttribute("aria-invalid", "false");
+  });
+
+  it("refreshes the persistent header cart after a successful order", async () => {
+    localStorage.setItem("accessToken", "token");
+    postRequest.mockResolvedValue({
+      data: { orderId: 1, code: "ORD-000001" },
+    });
+
+    render(<Cart setShowSignIn={jest.fn()} />);
+
+    const select = await screen.findByLabelText("payment-method");
+    fireEvent.change(select, { target: { value: "CASH_ON_DELIVERY" } });
+    fireEvent.click(
+      screen.getByRole("button", { name: en.proceedToCheckout }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "confirm-order" }),
+    );
+
+    await waitFor(() => {
+      expect(postRequest).toHaveBeenCalledWith(
+        "/api/users/orders/place-order",
+        expect.any(Object),
+        "",
+      );
+    });
+    await waitFor(() => expect(mockTriggerRefresh).toHaveBeenCalledTimes(1));
+    expect(mockPush).toHaveBeenCalledWith("/user/ordershistory");
   });
 });

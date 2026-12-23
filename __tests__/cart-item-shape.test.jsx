@@ -68,4 +68,66 @@ describe("cart rendering during auth transition", () => {
 
     expect(screen.getAllByText("Test Product").length).toBeGreaterThan(0);
   });
+
+  it("hides shipping cost in the cart drawer and labels the total", () => {
+    const en = require("../public/locales/en.json");
+    render(
+      <CartDrawer
+        isOpen
+        items={[guestProduct]}
+        itemNum={1}
+        netTotal={2150}
+        shippingCost={500}
+      />,
+    );
+
+    expect(screen.queryByText(en.shippingCost)).not.toBeInTheDocument();
+    expect(screen.getByText(en.Total)).toBeInTheDocument();
+    expect(screen.queryByText(en.subtotal)).not.toBeInTheDocument();
+    expect(screen.queryByText(en.totalDiscount)).not.toBeInTheDocument();
+  });
+
+  it("shows total discount in the cart drawer footer when present", () => {
+    const en = require("../public/locales/en.json");
+    render(
+      <CartDrawer
+        isOpen
+        items={[guestProduct]}
+        itemNum={1}
+        netTotal={1750}
+        totalDiscount={250}
+      />,
+    );
+
+    expect(screen.getByText(en.totalDiscount)).toBeInTheDocument();
+    expect(screen.getByText(/250/)).toBeInTheDocument();
+  });
+
+  it("shows the discounted old price struck through in the cart drawer", () => {
+    const { container } = render(
+      <CartDrawer
+        isOpen
+        items={[guestProduct]}
+        itemNum={1}
+        netTotal={300}
+      />,
+    );
+
+    const struck = container.querySelector(".line-through");
+    expect(struck).not.toBeNull();
+    expect(struck).toHaveTextContent("400");
+  });
+
+  it("does not show a struck-through price when the product has no discount", () => {
+    const { container } = render(
+      <CartDrawer
+        isOpen
+        items={[{ ...guestProduct, oldPrice: 300 }]}
+        itemNum={1}
+        netTotal={300}
+      />,
+    );
+
+    expect(container.querySelector(".line-through")).toBeNull();
+  });
 });

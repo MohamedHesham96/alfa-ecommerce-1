@@ -20,6 +20,7 @@ import { TfiTimer } from "react-icons/tfi";
 import { useLanguage } from "../../../../../context/LanguageContext.js";
 import { useOrderDetailsContext } from "../../../../../context/orderDetailsContext.jsx";
 import { getRequest } from "../../../../../utils/requestsUtils.js";
+import { formatEnglishDateTime } from "../../../../../utils/dateTime";
 import StatusBadge from "../../../components/ui/StatusBadge";
 
 const STATUS_ICONS = {
@@ -141,10 +142,7 @@ export default function OrderStatusHistory({ orderId }) {
   const formatDateTime = (value) => {
     const date = timestamp(value);
     if (!date) return "--";
-    return new Intl.DateTimeFormat(isArabic ? "ar-EG" : "en-GB", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(date);
+    return formatEnglishDateTime(date, "--", isArabic ? "ar" : "en");
   };
 
   const sourceLabel = (source) => {

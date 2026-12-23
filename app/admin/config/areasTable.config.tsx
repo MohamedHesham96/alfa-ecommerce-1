@@ -2,6 +2,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { BiEdit, BiTrash } from "react-icons/bi";
 
 import type { AreaRow } from "../types/api.types";
+import { formatEnglishDateTime } from "../../../utils/dateTime";
 
 interface AreaColumnActions {
   t: (key: string) => string;
@@ -100,11 +101,7 @@ export function createAreaColumns({
       },
       cell: ({ row }) => (
         <span className="whitespace-nowrap text-xs text-[var(--admin-muted)]">
-          {row.original.createdDate
-            ? new Date(row.original.createdDate).toLocaleDateString(
-                locale === "ar" ? "ar-EG" : "en-GB",
-              )
-            : "--"}
+          {formatEnglishDateTime(row.original.createdDate, "--")}
         </span>
       ),
     },
@@ -122,11 +119,7 @@ export function createAreaColumns({
       },
       cell: ({ row }) => (
         <span className="whitespace-nowrap text-xs text-[var(--admin-muted)]">
-          {row.original.modifiedDate
-            ? new Date(row.original.modifiedDate).toLocaleDateString(
-                locale === "ar" ? "ar-EG" : "en-GB",
-              )
-            : "--"}
+          {formatEnglishDateTime(row.original.modifiedDate, "--")}
         </span>
       ),
     },

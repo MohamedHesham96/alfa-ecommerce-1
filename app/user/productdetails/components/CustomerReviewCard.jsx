@@ -4,6 +4,7 @@ import Image from "next/image";
 import { FaStar } from "react-icons/fa";
 import { FaRegStar } from "react-icons/fa6";
 import { useLanguage } from "../../../../context/LanguageContext";
+import { formatEnglishDateTime } from "../../../../utils/dateTime";
 
 const IMAGE_BASE_URL = process.env.NEXT_PUBLIC_API_IMAGE_BASE_URL;
 
@@ -18,10 +19,7 @@ function getInitials(name) {
 }
 
 function formatDate(value, locale) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (isNaN(date.getTime())) return value;
-  return date.toLocaleDateString(locale === "ar" ? "ar-EG" : "en-US");
+  return formatEnglishDateTime(value, "", locale);
 }
 
 export default function CustomerReviewCard({ review }) {

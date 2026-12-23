@@ -54,19 +54,19 @@ export default function TrendChart({
     const date = toSiteDate(bucketStart);
     if (!date) return "";
     if (granularity === "HOUR") {
-      return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", {
+      return new Intl.DateTimeFormat("en-US", {
         hour: "2-digit",
         minute: "2-digit",
         timeZone: "UTC",
       }).format(date);
     }
     if (granularity === "MONTH") {
-      return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", {
+      return new Intl.DateTimeFormat("en-US", {
         month: "short",
         timeZone: "UTC",
       }).format(date);
     }
-    return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", {
+    return new Intl.DateTimeFormat("en-US", {
       day: "numeric",
       month: "short",
       timeZone: "UTC",
@@ -77,13 +77,13 @@ export default function TrendChart({
     const date = toSiteDate(bucketStart);
     if (!date) return "";
     if (granularity === "MONTH") {
-      return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", {
+      return new Intl.DateTimeFormat("en-US", {
         month: "long",
         year: "numeric",
         timeZone: "UTC",
       }).format(date);
     }
-    return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", {
+    return new Intl.DateTimeFormat("en-US", {
       weekday: "short",
       day: "numeric",
       month: "short",
