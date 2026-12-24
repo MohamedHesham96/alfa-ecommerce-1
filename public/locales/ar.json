@@ -208,6 +208,7 @@
   "sendingActivationEmail": "جارٍ الإرسال...",
   "activationEmailSent": "تم إرسال بريد التفعيل بنجاح.",
   "activationEmailError": "تعذر إرسال بريد التفعيل. يرجى المحاولة مرة أخرى.",
+  "signupActivationEmailSent": "أرسلنا لك بريدًا إلكترونيًا لتفعيل حسابك.",
   "personalInfoDescription": "تحديث بياناتك الشخصية وبيانات التوصيل.",
   "passwordSecurityDescription": "حافظ على أمان حسابك بتحديث كلمة المرور بشكل دوري.",
   "firstName": "الإسم الأول",

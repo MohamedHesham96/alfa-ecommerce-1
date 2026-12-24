@@ -17,6 +17,7 @@ import { useFeature } from "../../context/AppConfigContext";
 import { resolveLanguage } from "../../utils/languageUtils";
 import { clearUserScopedCaches } from "../../lib/pwa/client";
 import { notifyAuthChanged } from "../../utils/authEvents";
+import { getReturnUrlFromLocation } from "../../utils/authRedirect";
 import { reportApiFailure } from "../../utils/connectivityStore";
 
 import AuthHeading from "./auth/AuthHeading";
@@ -250,6 +251,8 @@ export default function SignUp({
       language: locale,
     };
 
+    let accountCreated = false;
+
     try {
       const response = await axios.post(
         `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/auth/signup`,
@@ -257,75 +260,84 @@ export default function SignUp({
         {},
       );
 
-      if (popUp) {
-        if (response.data.success) {
-          const loginResponse = await axios.post(
-            `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/auth/login`,
-            {
-              username: values.username,
-              password: values.password,
-            },
-            {},
-          );
+      if (response.data?.success === false) {
+        toast.error(response.data?.message || t("somethingWentWrong"));
+        return;
+      }
 
-          localStorage.setItem("accessToken", loginResponse.data.accessToken);
-          localStorage.setItem("refreshToken", loginResponse.data.refreshToken);
-          localStorage.setItem("id", loginResponse.data.userDetails.userId);
-          localStorage.setItem(
-            "firstName",
-            loginResponse.data.userDetails.firstName,
-          );
-          localStorage.setItem(
-            "lastName",
-            loginResponse.data.userDetails.lastName,
-          );
-          localStorage.setItem(
-            "address",
-            loginResponse.data.userDetails.address,
-          );
-          localStorage.setItem("phone", loginResponse.data.userDetails.phone);
-          localStorage.setItem("email", loginResponse.data.userDetails.email);
-          localStorage.setItem(
-            "username",
-            loginResponse.data.userDetails.username,
-          );
+      accountCreated = true;
 
-          const language = resolveLanguage(
-            loginResponse.data.userDetails.language,
-          );
-          localStorage.setItem("lang", language);
-          setLocale(language);
-          localStorage.setItem("role", loginResponse.data.userDetails.role);
-          localStorage.setItem(
-            "systemSettingsAccess",
-            String(
-              loginResponse.data.userDetails.systemSettingsAccess === true,
-            ),
-          );
+      // Sign the customer in immediately after registration so they can browse
+      // and manage their profile while the activation email is pending.
+      const loginResponse = await axios.post(
+        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/auth/login`,
+        {
+          username: values.username,
+          password: values.password,
+        },
+        {},
+      );
 
-          const governorateId =
-            loginResponse.data.userDetails.governorate?.governorateId;
-          if (governorateId !== undefined && governorateId !== null) {
-            localStorage.setItem("governorateId", governorateId);
-          } else {
-            localStorage.removeItem("governorateId");
-          }
+      const details = loginResponse.data.userDetails;
+      localStorage.setItem("accessToken", loginResponse.data.accessToken);
+      localStorage.setItem("refreshToken", loginResponse.data.refreshToken);
+      localStorage.setItem("id", details.userId);
+      localStorage.setItem("firstName", details.firstName);
+      localStorage.setItem("lastName", details.lastName);
+      localStorage.setItem("address", details.address);
+      localStorage.setItem("phone", details.phone);
+      localStorage.setItem("email", details.email);
+      localStorage.setItem("username", details.username);
 
-          // Refresh the shared header (name, address, cart) right away instead
-          // of waiting for a manual page reload.
-          notifyAuthChanged();
+      const language = resolveLanguage(details.language);
+      localStorage.setItem("lang", language);
+      setLocale(language);
+      localStorage.setItem("role", details.role);
+      localStorage.setItem(
+        "systemSettingsAccess",
+        String(details.systemSettingsAccess === true),
+      );
 
-          await clearUserScopedCaches().catch(() => {});
-
-          router.refresh();
-          setOpenForm?.(false);
-        }
+      const governorateId = details.governorate?.governorateId;
+      if (governorateId !== undefined && governorateId !== null) {
+        localStorage.setItem("governorateId", governorateId);
       } else {
-        if (response.data?.message) toast.success(response.data.message);
-        router.push("/signin");
+        localStorage.removeItem("governorateId");
+      }
+
+      // Refresh the shared header (name, address, cart) right away instead
+      // of waiting for a manual page reload.
+      notifyAuthChanged();
+
+      await clearUserScopedCaches().catch(() => {});
+
+      toast.success(t("signupActivationEmailSent"), { autoClose: 10000 });
+
+      if (popUp) {
+        router.refresh();
+        setOpenForm?.(false);
+      } else {
+        const returnUrl = getReturnUrlFromLocation();
+        router.replace(returnUrl || "/");
       }
     } catch (error) {
       reportApiFailure(error);
+      if (accountCreated) {
+        // The account exists and the activation email was queued, so do not
+        // strand the customer on a form that would reject a duplicate signup.
+        toast.success(t("signupActivationEmailSent"), { autoClose: 10000 });
+        if (popUp) {
+          if (setShowSignIn) {
+            setShowSignIn(true);
+            setShowSignUp?.(false);
+          } else {
+            setOpenForm?.(false);
+          }
+        } else {
+          router.replace("/signin");
+        }
+        return;
+      }
       applyBackendError(error);
     } finally {
       setLoading(false);

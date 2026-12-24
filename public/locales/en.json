@@ -204,6 +204,7 @@
   "sendingActivationEmail": "Sending...",
   "activationEmailSent": "Activation email sent successfully.",
   "activationEmailError": "Could not send the activation email. Please try again.",
+  "signupActivationEmailSent": "We sent you a confirmation email to activate your account.",
   "personalInfoDescription": "Update your personal and delivery details.",
   "passwordSecurityDescription": "Keep your account secure by updating your password regularly.",
   "firstName": "First Name",
